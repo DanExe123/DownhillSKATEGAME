@@ -175,6 +175,20 @@
         right: 16px;
         color: var(--a);
       }
+      input {
+        font:
+          700 22px "Barlow Condensed",
+          sans-serif;
+        text-transform: uppercase;
+        background: var(--p);
+        color: var(--t);
+        border: 1px solid #ffffff66;
+        border-radius: 6px;
+        padding: 8px 12px;
+        width: 220px;
+        user-select: text;
+        -webkit-user-select: text;
+      }
     </style>
   </head>
   <body>
@@ -200,7 +214,7 @@
     </div>
     <div id="hl"><b>TRICK CAM</b></div>
     <div id="menu"></div>
-    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script>
       const T = THREE,
@@ -222,7 +236,7 @@
           n: "Alpine Pass",
           len: 1500,
           sl: 0.11,
-          c: 24,
+          c: 30,
           o: 0.6,
           sky: 0x8ec3ee,
           g: 0x7d8c62,
@@ -262,7 +276,7 @@
           n: "Bacolod: Lacson Run",
           len: 1800,
           sl: 0.09,
-          c: 12,
+          c: 26,
           o: 0.7,
           sky: 0x8fd3ff,
           g: 0x8d8f86,
@@ -741,6 +755,7 @@
           if (k) m.material.color.setHex(col[k]);
         });
       }
+      paint(P, store.ch || 0, store.bd || 0);
       const fire = Array.from({ length: 18 }, () => {
         const m = new T.Mesh(SPH, new T.MeshBasicMaterial({ color: 0xffa51f }));
         m.scale.set(0.012, 0.012, 0.08);
@@ -773,7 +788,12 @@
         muted = false;
       const cx = (s) => {
         const a = L[lv].c * min(1, max(0, (s - 40) / 150));
-        return a * (sin(s / 95) + 0.45 * sin(s / 41 + 1));
+        return (
+          a *
+          (lv
+            ? sin(s / 70) + 0.45 * sin(s / 33 + 1)
+            : sin(s / 95) + 0.45 * sin(s / 41 + 1))
+        );
       };
       const cy = (s) => -L[lv].sl * s,
         road = (s) => Math.atan(cx(s + 1) - cx(s));
@@ -1275,7 +1295,7 @@
               leave();
               if (b.dataset.m) mode = +b.dataset.m;
               else lv = +b.dataset.l;
-              if (mode == 0) lv = min(lv, store.u - 1);
+              if (mode == 0 && lv < 5) lv = min(lv, store.u - 1);
               clear();
               got = new Set();
               stream(0);
@@ -1291,7 +1311,6 @@
         other = null,
         ghost = null,
         sent = 0;
-      const LOBBY = "summitline-lacson-lobby-v1";
       const status = (m) => {
         const e = $("net");
         if (e) e.textContent = m;
@@ -1316,79 +1335,142 @@
           row = (list, key, cur, part) =>
             `<div class="row">${list.map((o, i) => `<button data-${key}="${i}" class="${i == cur ? "on" : ""}"><span style="color:#${o[part].toString(16).padStart(6, "0")};text-shadow:0 0 2px #000">●</span> ${o.n}</button>`).join("")}</div>`;
         paint(P, store.ch || 0, store.bd || 0);
-        m.innerHTML = `<h1>Multiplayer</h1><p>Choose your skater</p>${row(LOOKS, "c", store.ch || 0, "top")}<p>Choose your skateboard</p>${row(BOARDS, "b", store.bd || 0, "deck")}<div class="row"><button class="go" id="find">Find a rival</button><button id="back">Back</button></div><p id="net"></p>`;
+        m.innerHTML = `<h1>Multiplayer</h1><p>Choose your skater</p>${row(LOOKS, "c", store.ch || 0, "top")}<p>Choose your skateboard</p>${row(BOARDS, "b", store.bd || 0, "deck")}<p>Venue (for the room you create)</p><div class="row">${L.map((l, i) => `<button data-v="${i}" class="${i == (store.venue ?? 5) ? "on" : ""}">${l.n}</button>`).join("")}</div><div class="row"><button class="go" id="host">Create room</button><input id="room" maxlength="12" autocomplete="off" placeholder="Friend’s code" value="${store.room || ""}"><button class="go" id="find">Join room</button><button id="back">Back</button></div><p id="net"></p>`;
         m.querySelectorAll("button").forEach(
           (b) =>
             (b.onclick = () => {
-              if (b.id == "find") return quick();
+              store.room = String($("room").value || "")
+                .toUpperCase()
+                .replace(/[^A-Z0-9]/g, "");
+              save();
+              if (b.id == "host") return quick(true);
+              if (b.id == "find")
+                return store.room
+                  ? quick(false)
+                  : status("Type your friend’s room code first.");
               leave();
               if (b.id == "back") return menu();
-              if (b.dataset.c) store.ch = +b.dataset.c;
+              if (b.dataset.v) store.venue = +b.dataset.v;
+              else if (b.dataset.c) store.ch = +b.dataset.c;
               else store.bd = +b.dataset.b;
               save();
               picker();
             }),
         );
       }
-      function fail() {
+      function fail(why) {
         leave();
         status(
-          "Live race could not connect. Try it from your GitHub Pages link.",
+          `Live race could not connect (${why || "connection service did not load"}). Try again in a moment.`,
         );
       }
-      function begin() {
+      function begin(v) {
         mode = 2;
-        lv = 5;
+        lv = L[v] ? v : 5;
         start();
         race = true;
         other = null;
       }
-      function wire(c, host) {
-        con = c;
-        c.on("open", () => {
-          if (host) {
-            c.send({ go: 1 });
-            begin();
-          }
-        });
-        c.on("data", (d) => {
-          if (c !== con) return;
-          if (d.go) begin();
-          else if (d.win != null) {
-            leave(true);
-            menu("You lose", `Your rival finished in ${d.win.toFixed(1)} s.`);
-          } else other = d;
-        });
-        c.on("close", () => {
-          if (c === con) {
-            say("Rival left the race", 3);
-            status("Rival left.");
-            leave();
-          }
-        });
-      }
-      function quick() {
-        if (!window.Peer) return fail();
+      function quick(host) {
+        if (!window.mqtt) return fail("connection library did not load");
         leave();
         audio();
-        status("Looking for a rival…");
-        const h = (peer = new Peer(LOBBY));
-        h.on("open", () =>
-          status("Waiting for a rival. Have a friend press Quick match."),
+        const venue = store.venue ?? 5,
+          code = host
+            ? Math.random()
+                .toString(36)
+                .slice(2, 6)
+                .toUpperCase()
+                .padEnd(4, "7")
+            : store.room,
+          topic = "bplks-race-v3/" + code,
+          me = Math.random().toString(36).slice(2, 10);
+        const c = mqtt.connect("wss://broker.emqx.io:8084/mqtt", {
+          connectTimeout: 10000,
+          reconnectPeriod: 2000,
+        });
+        let mate = null,
+          seen = 0,
+          tries = 0,
+          tick = 0;
+        const pub = (d) =>
+          c.publish(topic, JSON.stringify({ ...d, from: me, to: mate }));
+        const mine = (peer = {
+          destroy() {
+            clearInterval(tick);
+            c.end();
+          },
+        });
+        status("Connecting to the race server…");
+        const pair = (id) => {
+          mate = id;
+          seen = Date.now();
+          con = {
+            open: true,
+            send: pub,
+            close() {
+              pub({ bye: 1 });
+            },
+          };
+        };
+        c.on("connect", () =>
+          c.subscribe(topic, (err) => {
+            if (peer !== mine || mate) return;
+            if (err) return fail("could not join the room");
+            status(
+              host
+                ? `Your room code is ${code}. Venue: ${L[venue].n}. Waiting for your friend…`
+                : `Joining room ${code}…`,
+            );
+            if (!host) pub({ hello: 1 });
+          }),
         );
-        h.on("connection", (c) => {
-          if (con) return c.close();
-          wire(c, true);
-          h.disconnect();
+        c.on("message", (x, m) => {
+          let d;
+          try {
+            d = JSON.parse(m);
+          } catch (e) {
+            return;
+          }
+          if (peer !== mine || d.from === me) return;
+          if (!mate) {
+            if (host && d.hello) {
+              pair(d.from);
+              pub({ go: 1, v: venue });
+              begin(venue);
+            } else if (!host && d.go && d.to === me) {
+              pair(d.from);
+              begin(d.v);
+            }
+            return;
+          }
+          if (d.from !== mate) return;
+          if (d.hello) return host && pub({ go: 1, v: venue });
+          if (d.to !== me) return;
+          seen = Date.now();
+          if (d.bye) {
+            say("Rival left the race", 3);
+            leave();
+          } else if (d.win != null) {
+            leave(true);
+            menu("You lose", `Your rival finished in ${d.win.toFixed(1)} s.`);
+          } else if (d.s != null) other = d;
         });
-        h.on("error", (e) => {
-          if (h !== peer) return;
-          if (e.type != "unavailable-id") return fail();
-          h.destroy();
-          const j = (peer = new Peer());
-          j.on("open", () => wire(j.connect(LOBBY, { reliable: true }), false));
-          j.on("error", () => j === peer && fail());
-        });
+        tick = setInterval(() => {
+          if (peer !== mine) return;
+          if (!mate) {
+            if (c.connected) {
+              if (host) tries = 0;
+              else {
+                pub({ hello: 1 });
+                if (++tries > 20) fail("no room found with that code");
+              }
+            } else if (++tries > 15) fail("no connection to the race server");
+          } else if (Date.now() - seen > 15000) {
+            say("Lost the rival", 3);
+            leave();
+          }
+        }, 1000);
       }
       function rival(now, brake) {
         if (!race || state == "menu") {
@@ -1410,6 +1492,9 @@
         if (!other) return;
         if (!ghost) {
           ghost = P.clone();
+          ghost.children.forEach((o) => {
+            if (o.isMesh) o.visible = false;
+          });
           ghost.traverse((m) => {
             if (m.userData.role) m.material = m.material.clone();
           });
