@@ -1,322 +1,1984 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Summit Line: Downhill Skateboarding</title>
-<meta name="claude:search" content="A 3D downhill skateboarding game played in the browser. Steer, drift, jump and do tricks past traffic and rocks on mountain, forest, city and canyon roads. Career, endless, time trial and free ride modes.">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,700;1,800&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:dark;--p:rgba(14,22,34,.72);--t:#f4f7fb;--a:#ffb21e}
-*{box-sizing:border-box;margin:0;user-select:none;-webkit-user-select:none}
-html,body{height:100%;overflow:hidden;background:#0e1622;color:var(--t);font:500 18px "Barlow Condensed",sans-serif}
-canvas{position:fixed;inset:0;touch-action:none}
-.p{position:fixed;background:var(--p);padding:8px 14px;border-radius:6px}
-b{font:italic 800 34px "Barlow Condensed",sans-serif}
-#l{left:10px;top:calc(10px + env(safe-area-inset-top))}#r{right:10px;top:calc(10px + env(safe-area-inset-top));text-align:right}
-#v{left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom));text-align:center}
-#msg{position:fixed;top:24%;width:100%;text-align:center;font:italic 800 36px "Barlow Condensed",sans-serif;text-shadow:0 3px 12px #000;pointer-events:none;padding:0 16px}
-#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:6vw;background:linear-gradient(90deg,#0e1622f0,#0e162233);overflow:auto}
-h1{font:italic 800 clamp(48px,11vw,110px)/.85 "Barlow Condensed",sans-serif}
-.row{display:flex;gap:8px;flex-wrap:wrap}
-button{font:700 20px "Barlow Condensed",sans-serif;background:var(--p);color:var(--t);border:1px solid #ffffff44;border-radius:6px;padding:9px 16px;cursor:pointer}
-button.on,button.go{background:var(--a);color:#14100a}button:disabled{opacity:.4}
-#top{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));display:flex;gap:6px}
-#pad{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:space-between}
-#pad div{display:flex;gap:5px;flex-wrap:wrap;width:46%;align-content:flex-end}#pad div+div{justify-content:flex-end}
-#pad button{min-width:52px;min-height:40px;touch-action:none;padding:4px 8px}
-@media(hover:hover){#pad{display:none}#v{bottom:14px}}
-#hl{position:fixed;inset:0;pointer-events:none;display:none;border-top:8vh solid #000;border-bottom:8vh solid #000}
-#hl b{position:absolute;bottom:12px;right:16px;color:var(--a)}
-</style></head><body>
-<div class="p" id="l"></div><div class="p" id="r"></div><div class="p" id="v"></div><div id="msg"></div>
-<div id="top"><button id="bp">Pause</button><button id="br">Restart</button><button id="bm">Sound on</button></div>
-<div id="pad"><div><button data-k="Digit1">1 Flip</button><button data-k="Digit2">2 Spin</button><button data-k="ShiftLeft">Drift</button><button data-k="KeyA">Left</button><button data-k="KeyD">Right</button></div><div><button data-k="Space">Jump</button><button data-k="KeyR">Stand</button><button data-k="KeyS">Slide</button><button data-k="KeyW">Push</button></div></div>
-<div id="hl"><b>TRICK CAM</b></div><div id="menu"></div>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
-const T=THREE,$=i=>document.getElementById(i),V=(x,y,z)=>new T.Vector3(x,y,z),{sin,cos,abs,min,max,PI}=Math;
-const L=[
-{n:"Tutorial Hill",len:700,sl:.09,c:10,o:.2,sky:0x9fd0f0,g:0x6f9a50,type:"tree"},
-{n:"Alpine Pass",len:1500,sl:.11,c:24,o:.6,sky:0x8ec3ee,g:0x7d8c62,type:"rock"},
-{n:"Pine Forest",len:1800,sl:.11,c:30,o:.8,sky:0xb9cbbd,g:0x3f6b3c,type:"tree"},
-{n:"City Drop",len:2000,sl:.12,c:18,o:1.1,sky:0xf2a477,g:0x666c74,type:"city"},
-{n:"Dead Man’s Canyon",len:2400,sl:.14,c:40,o:1.4,sky:0x35406b,g:0x8a5a42,type:"rock"},
-{n:"Bacolod: Lacson Run",len:1800,sl:.09,c:12,o:.7,sky:0x8fd3ff,g:0x8d8f86,type:"city"}];
-const MODES=["Career","Endless","Time Trial","Free Ride"];
-let store={u:1};try{Object.assign(store,JSON.parse(localStorage.summit||"{}"))}catch(e){}
-const save=()=>{try{localStorage.summit=JSON.stringify(store)}catch(e){}};
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>BPLKS</title>
+    <meta
+      name="claude:search"
+      content="A 3D downhill skateboarding game played in the browser. Steer, drift, jump and do tricks past traffic and rocks on mountain, forest, city and canyon roads. Career, endless, time trial and free ride modes."
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,700;1,800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --p: rgba(14, 22, 34, 0.72);
+        --t: #f4f7fb;
+        --a: #ffb21e;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        background: #0e1622;
+        color: var(--t);
+        font:
+          500 18px "Barlow Condensed",
+          sans-serif;
+      }
+      canvas {
+        position: fixed;
+        inset: 0;
+        touch-action: none;
+      }
+      .p {
+        position: fixed;
+        background: var(--p);
+        padding: 8px 14px;
+        border-radius: 6px;
+      }
+      b {
+        font:
+          italic 800 34px "Barlow Condensed",
+          sans-serif;
+      }
+      #l {
+        left: 10px;
+        top: calc(10px + env(safe-area-inset-top));
+      }
+      #r {
+        right: 10px;
+        top: calc(10px + env(safe-area-inset-top));
+        text-align: right;
+      }
+      #v {
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: calc(100px + env(safe-area-inset-bottom));
+        text-align: center;
+      }
+      #msg {
+        position: fixed;
+        top: 24%;
+        width: 100%;
+        text-align: center;
+        font:
+          italic 800 36px "Barlow Condensed",
+          sans-serif;
+        text-shadow: 0 3px 12px #000;
+        pointer-events: none;
+        padding: 0 16px;
+      }
+      #menu {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 12px;
+        padding: 6vw;
+        background: linear-gradient(90deg, #0e1622f0, #0e162233);
+        overflow: auto;
+      }
+      h1 {
+        font:
+          italic 800 clamp(48px, 11vw, 110px)/0.85 "Barlow Condensed",
+          sans-serif;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      button {
+        font:
+          700 20px "Barlow Condensed",
+          sans-serif;
+        background: var(--p);
+        color: var(--t);
+        border: 1px solid #ffffff44;
+        border-radius: 6px;
+        padding: 9px 16px;
+        cursor: pointer;
+      }
+      button.on,
+      button.go {
+        background: var(--a);
+        color: #14100a;
+      }
+      button:disabled {
+        opacity: 0.4;
+      }
+      #top {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        top: calc(10px + env(safe-area-inset-top));
+        display: flex;
+        gap: 6px;
+      }
+      #pad {
+        position: fixed;
+        left: 8px;
+        right: 8px;
+        bottom: calc(8px + env(safe-area-inset-bottom));
+        display: flex;
+        justify-content: space-between;
+      }
+      #pad div {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+        width: 46%;
+        align-content: flex-end;
+      }
+      #pad div + div {
+        justify-content: flex-end;
+      }
+      #pad button {
+        min-width: 52px;
+        min-height: 40px;
+        touch-action: none;
+        padding: 4px 8px;
+      }
+      @media (hover: hover) {
+        #pad {
+          display: none;
+        }
+        #v {
+          bottom: 14px;
+        }
+      }
+      #hl {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        display: none;
+        border-top: 8vh solid #000;
+        border-bottom: 8vh solid #000;
+      }
+      #hl b {
+        position: absolute;
+        bottom: 12px;
+        right: 16px;
+        color: var(--a);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="p" id="l"></div>
+    <div class="p" id="r"></div>
+    <div class="p" id="v"></div>
+    <div id="msg"></div>
+    <div id="top">
+      <button id="bp">Pause</button><button id="br">Restart</button
+      ><button id="bm">Sound on</button>
+    </div>
+    <div id="pad">
+      <div>
+        <button data-k="Digit1">1 Flip</button
+        ><button data-k="Digit2">2 Spin</button
+        ><button data-k="ShiftLeft">Drift</button
+        ><button data-k="KeyA">Left</button><button data-k="KeyD">Right</button>
+      </div>
+      <div>
+        <button data-k="Space">Jump</button><button data-k="KeyR">Stand</button
+        ><button data-k="KeyS">Slide</button><button data-k="KeyW">Push</button>
+      </div>
+    </div>
+    <div id="hl"><b>TRICK CAM</b></div>
+    <div id="menu"></div>
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+      const T = THREE,
+        $ = (i) => document.getElementById(i),
+        V = (x, y, z) => new T.Vector3(x, y, z),
+        { sin, cos, abs, min, max, PI } = Math;
+      const L = [
+        {
+          n: "Tutorial Hill",
+          len: 700,
+          sl: 0.09,
+          c: 10,
+          o: 0.2,
+          sky: 0x9fd0f0,
+          g: 0x6f9a50,
+          type: "tree",
+        },
+        {
+          n: "Alpine Pass",
+          len: 1500,
+          sl: 0.11,
+          c: 24,
+          o: 0.6,
+          sky: 0x8ec3ee,
+          g: 0x7d8c62,
+          type: "rock",
+        },
+        {
+          n: "Pine Forest",
+          len: 1800,
+          sl: 0.11,
+          c: 30,
+          o: 0.8,
+          sky: 0xb9cbbd,
+          g: 0x3f6b3c,
+          type: "tree",
+        },
+        {
+          n: "City Drop",
+          len: 2000,
+          sl: 0.12,
+          c: 18,
+          o: 1.1,
+          sky: 0xf2a477,
+          g: 0x666c74,
+          type: "city",
+        },
+        {
+          n: "Dead Man’s Canyon",
+          len: 2400,
+          sl: 0.14,
+          c: 40,
+          o: 1.4,
+          sky: 0x35406b,
+          g: 0x8a5a42,
+          type: "rock",
+        },
+        {
+          n: "Bacolod: Lacson Run",
+          len: 1800,
+          sl: 0.09,
+          c: 12,
+          o: 0.7,
+          sky: 0x8fd3ff,
+          g: 0x8d8f86,
+          type: "city",
+        },
+      ];
+      const MODES = ["Career", "Endless", "Time Trial", "Free Ride"];
+      let store = { u: 1 };
+      try {
+        Object.assign(store, JSON.parse(localStorage.summit || "{}"));
+      } catch (e) {}
+      const save = () => {
+        try {
+          localStorage.summit = JSON.stringify(store);
+        } catch (e) {}
+      };
 
-const R=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
-R.setPixelRatio(min(devicePixelRatio,1.5));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;document.body.prepend(R.domElement);
-const S=new T.Scene(),C=new T.PerspectiveCamera(65,1,.1,600);
-const resize=()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()};onresize=resize;resize();
-const hemi=new T.HemisphereLight(0xdde9ff,0x4a3b2a,.75),sun=new T.DirectionalLight(0xffe2b8,.9);
-sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,far:100});
-S.add(hemi,sun,sun.target);
-const M={},mat=c=>M[c]||(M[c]=new T.MeshStandardMaterial({color:c,roughness:.72,metalness:.05,side:T.DoubleSide}));
-function soft(){const g=new T.BoxGeometry(1,1,1,4,4,4),p=g.attributes.position,n=g.attributes.normal,v=new T.Vector3,c=new T.Vector3;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);c.copy(v).clampScalar(-.3,.3);v.sub(c).normalize();n.setXYZ(i,v.x,v.y,v.z);c.addScaledVector(v,.2);p.setXYZ(i,c.x,c.y,c.z)}return g}
-const BOX=soft(),CONE=new T.ConeGeometry(1,1,12),ROCK=new T.DodecahedronGeometry(1,0),CYL=new T.CylinderGeometry(1,1,1,20),SPH=new T.SphereGeometry(1,20,14),ARCH=new T.CylinderGeometry(9,9,10,14,1,true,PI/2,PI).rotateX(PI/2);
-function mk(p,g,c,x,y,z,sx=1,sy=1,sz=1){const m=new T.Mesh(g,mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+      const R = new T.WebGLRenderer({
+        antialias: true,
+        powerPreference: "high-performance",
+      });
+      R.setPixelRatio(min(devicePixelRatio, 1.5));
+      R.shadowMap.enabled = true;
+      R.shadowMap.type = T.PCFSoftShadowMap;
+      document.body.prepend(R.domElement);
+      const S = new T.Scene(),
+        C = new T.PerspectiveCamera(65, 1, 0.1, 600);
+      const resize = () => {
+        R.setSize(innerWidth, innerHeight);
+        C.aspect = innerWidth / innerHeight;
+        C.updateProjectionMatrix();
+      };
+      onresize = resize;
+      resize();
+      const hemi = new T.HemisphereLight(0xdde9ff, 0x4a3b2a, 0.75),
+        sun = new T.DirectionalLight(0xffe2b8, 0.9);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(1024, 1024);
+      Object.assign(sun.shadow.camera, {
+        left: -25,
+        right: 25,
+        top: 25,
+        bottom: -25,
+        far: 100,
+      });
+      S.add(hemi, sun, sun.target);
+      const M = {},
+        mat = (c) =>
+          M[c] ||
+          (M[c] = new T.MeshStandardMaterial({
+            color: c,
+            roughness: 0.72,
+            metalness: 0.05,
+            side: T.DoubleSide,
+          }));
+      function soft() {
+        const g = new T.BoxGeometry(1, 1, 1, 4, 4, 4),
+          p = g.attributes.position,
+          n = g.attributes.normal,
+          v = new T.Vector3(),
+          c = new T.Vector3();
+        for (let i = 0; i < p.count; i++) {
+          v.fromBufferAttribute(p, i);
+          c.copy(v).clampScalar(-0.3, 0.3);
+          v.sub(c).normalize();
+          n.setXYZ(i, v.x, v.y, v.z);
+          c.addScaledVector(v, 0.2);
+          p.setXYZ(i, c.x, c.y, c.z);
+        }
+        return g;
+      }
+      const BOX = soft(),
+        CONE = new T.ConeGeometry(1, 1, 12),
+        ROCK = new T.DodecahedronGeometry(1, 0),
+        CYL = new T.CylinderGeometry(1, 1, 1, 20),
+        SPH = new T.SphereGeometry(1, 20, 14),
+        ARCH = new T.CylinderGeometry(
+          9,
+          9,
+          10,
+          14,
+          1,
+          true,
+          PI / 2,
+          PI,
+        ).rotateX(PI / 2);
+      function mk(p, g, c, x, y, z, sx = 1, sy = 1, sz = 1) {
+        const m = new T.Mesh(g, mat(c));
+        m.position.set(x, y, z);
+        m.scale.set(sx, sy, sz);
+        m.castShadow = m.receiveShadow = true;
+        p.add(m);
+        return m;
+      }
 
-// skater: rider stands sideways, chest toward +x
-const P=new T.Group(),board=new T.Group(),body=new T.Group(),hips=new T.Group();S.add(P);P.add(board,body);body.add(hips);
-function deck(w,t,c,y){const s=new T.Shape(),e=.62-w;s.moveTo(w,-e);s.lineTo(w,e);s.absarc(0,e,w,0,PI);s.lineTo(-w,-e);s.absarc(0,-e,w,PI,PI*2);const g=new T.ExtrudeGeometry(s,{depth:t,bevelEnabled:true,bevelSize:.006,bevelThickness:.006,curveSegments:14,steps:1}).rotateX(PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++){const d=max(0,abs(p.getZ(i))-.43);p.setY(i,p.getY(i)+d*d*2.2)}g.computeVertexNormals();mk(board,g,c,0,y,0)}
-deck(.175,.03,0x35c3e8,.15);deck(.15,.004,0x1f8fb5,.163);
-const wheels=[];for(const z of[-.4,.4]){mk(board,CYL,0xc7ced6,0,.085,z,.025,.34,.025).rotation.z=PI/2;mk(board,BOX,0x9aa3ad,0,.11,z,.1,.045,.09);for(const x of[-.18,.18]){const w=mk(board,CYL,0xe0302b,x,.072,z,.078,.085,.078);w.rotation.z=PI/2;mk(w,CYL,0x333a44,0,0,0,.45,1.06,.45);wheels.push(w)}}
-// human figure: tapered, muscle-shaped segments that overlap at the joints
-function form(p,c,pts,sx=1,sz=1){return mk(p,new T.LatheGeometry(pts.map(a=>new T.Vector2(a[1],a[0])),28),c,0,0,0,sx,1,sz)}
-const ball=(p,c,x,y,z,a,b,d)=>mk(p,SPH,c,x,y,z,a,b,d),SKIN=0xffd196,TOP=0xece8dd,JEAN=0x3d3c42,HAIR=0x17120f;
-const cv=document.createElement("canvas");cv.width=cv.height=64;const cq=cv.getContext("2d");for(let i=0;i<64;i++){cq.fillStyle=(i+(i>>3))%2?"#111":"#f4f4f4";cq.fillRect(i%8*8,(i>>3)*8,8,8)}
-const CHK=new T.CanvasTexture(cv);CHK.wrapS=T.RepeatWrapping;CHK.repeat.set(2,1);const chk=m=>m.material=new T.MeshStandardMaterial({map:CHK});
-const legs=[-1,1].map(s=>{const h=new T.Group(),k=new T.Group(),f=new T.Group();h.position.z=s*.11;h.rotation.x=-s*.23;k.position.y=f.position.y=-.42;hips.add(h);h.add(k);k.add(f);
- form(h,JEAN,[[-.45,0],[-.43,.07],[-.33,.076],[-.18,.096],[-.04,.108],[.04,.085],[.07,0]],1.18,1.18);
- form(k,JEAN,[[-.4,0],[-.39,.058],[-.33,.066],[-.16,.082],[-.04,.072],[.03,.068],[.06,0]],1.28,1.28);
- ball(f,0xf4f1ea,.045,-.04,0,.165,.028,.078);chk(ball(f,0xffffff,.02,.002,0,.125,.062,.072));chk(ball(f,0xffffff,.12,-.012,0,.08,.046,.068));ball(f,0xf4f1ea,.045,.045,0,.06,.012,.045);ball(f,0xe9e4da,-.01,.05,0,.062,.05,.062);
- f.rotation.x=s*.23;return{h,k,f}});
-const torso=new T.Group();hips.add(torso);
-ball(hips,JEAN,0,.01,0,.12,.11,.175);ball(hips,0x17171b,0,.075,0,.112,.028,.162);
-form(torso,TOP,[[.05,0],[.07,.15],[.17,.138],[.29,.165],[.4,.19],[.49,.185],[.55,.135],[.6,.065],[.62,0]],.7,1.08);
-ball(torso,0xd8d3c6,-.095,.54,0,.075,.085,.13);ball(torso,0xd8d3c6,.105,.2,0,.035,.065,.11);
-form(torso,SKIN,[[.56,.06],[.64,.048],[.7,.05]]);
-const head=new T.Group();head.position.y=.755;head.rotation.y=1.3;torso.add(head);
-// lifelike head: sculpted jaw and chin with painted skin, eyes, brows and lips
-const fc=document.createElement("canvas");fc.width=1024;fc.height=512;const f2=fc.getContext("2d");
-const oval=(x,y,a,b,c,rot=0)=>{f2.fillStyle=c;f2.beginPath();f2.ellipse(x,y,a,b,rot,0,PI*2);f2.fill()};
-f2.fillStyle="#ffd196";f2.fillRect(0,0,1024,512);
-f2.strokeStyle="#2a1810";f2.lineCap="round";f2.lineWidth=9;
-for(const s of[-1,1]){f2.beginPath();f2.moveTo(512+s*30,204);f2.lineTo(512+s*88,196);f2.stroke()}
-f2.lineWidth=7;f2.beginPath();f2.moveTo(478,346);f2.quadraticCurveTo(515,368,552,336);f2.stroke();f2.beginPath();f2.moveTo(546,328);f2.lineTo(560,342);f2.stroke();
-const skin=new T.MeshStandardMaterial({map:new T.CanvasTexture(fc),roughness:.62}),flesh=new T.MeshStandardMaterial({color:SKIN,roughness:.62});
-const hg=new T.SphereGeometry(1,64,48),hp=hg.attributes.position;for(let i=0;i<hp.count;i++){const y=hp.getY(i);if(y<0){hp.setZ(i,hp.getZ(i)*(1+y*y*y*.34));if(hp.getX(i)>0)hp.setX(i,hp.getX(i)*(1-y*y*.04))}}hg.computeVertexNormals();
-const real=(m,mm=flesh)=>{m.material=mm;return m};
-real(mk(head,hg,SKIN,0,0,0,.102,.124,.096),skin);
-mk(head,CONE,SKIN,.118,-.022,0,.021,.062,.019).rotation.z=-PI/2-.38;
-for(const s of[-1,1]){real(ball(head,SKIN,-.008,-.008,s*.093,.022,.033,.011));ball(head,0x14151a,.099,.012,s*.041,.012,.028,.037);ball(head,0xffffff,.111,.022,s*.05,.003,.006,.009);mk(head,BOX,0x3a3c45,.045,.022,s*.092,.11,.009,.008).rotation.y=s*.16}
-ball(head,HAIR,-.034,.018,0,.09,.112,.099);
-mk(head,BOX,0x3a3c45,.108,.026,0,.008,.009,.02);
-const cap=(c,p0,len,k)=>mk(head,new T.SphereGeometry(1,24,12,p0,len,0,PI*.5),c,-.008,.056,0,.11*k,.105*k,.105*k);
-cap(0xd62828,0,PI*2,1);cap(0xc31f2e,PI*.68,PI*.64,1.03);ball(head,0xd62828,.118,.07,0,.088,.01,.086);ball(head,0xf4f2ec,.12,.061,0,.086,.006,.083);ball(head,0xd62828,-.008,.164,0,.014,.01,.014);
-ball(torso,0x17171c,.088,.31,0,.055,.25,.095);ball(torso,0x1f8a45,.14,.25,0,.012,.065,.072);
-for(let i=0;i<6;i++)ball(torso,i%2?0xffffff:0x3a9fd8,.139,.335+(i%2)*.012,(i-2.5)*.021,.012,.017,.012);
-const arms=[-1,1].map(s=>{const a=new T.Group(),f=new T.Group(),w=new T.Group();a.position.set(0,.49,s*.2);torso.add(a);
- form(a,TOP,[[-.33,0],[-.31,.048],[-.18,.058],[-.05,.07],[.03,.066],[.065,0]]);
- f.position.y=-.3;f.rotation.z=.55;a.add(f);form(f,TOP,[[-.19,.038],[-.1,.048],[0,.05],[.04,0]]);form(f,SKIN,[[-.26,0],[-.25,.028],[-.18,.036]]);
- w.position.y=-.27;f.add(w);ball(w,SKIN,0,-.025,0,.026,.045,.038);
- for(let i=0;i<4;i++)ball(w,SKIN,.006,-.075,(i-1.5)*.018,.011,.034,.009);ball(w,SKIN,.028,-.035,-s*.028,.012,.03,.012);
- a.userData.e=f;return a});
-// cartoon look: banded shading plus a black outline around rider and board
-const ramp=new T.DataTexture(new Uint8Array([135,135,135,205,205,205,255,255,255]),3,1,T.RGBFormat);ramp.needsUpdate=true;
-const ink=new T.ShaderMaterial({side:T.BackSide,vertexShader:'void main(){vec4 m=modelViewMatrix*vec4(position,1.);m.xyz+=normalize(normalMatrix*normal)*.012;gl_Position=projectionMatrix*m;}',fragmentShader:'void main(){gl_FragColor=vec4(.05,.04,.05,1.);}'});
-const parts=[];P.traverse(m=>m.isMesh&&parts.push(m));
-for(const m of parts){if(m.userData.real)continue;m.material=new T.MeshToonMaterial({color:m.material.color,map:m.material.map,gradientMap:ramp,side:T.DoubleSide});m.receiveShadow=false;
- if(m.geometry!==SPH||min(m.scale.x,m.scale.y,m.scale.z)>.027)m.add(new T.Mesh(m.geometry,ink))}
-// multiplayer outfits and boards
-const LOOKS=[{n:"Red Cap",top:0xece8dd,shade:0xd8d3c6,pants:0x3d3c42,hat:0xd62828},{n:"Street Orange",top:0xf57c1f,shade:0xd9660f,pants:0x3f5f8c,hat:0xb71c1c},{n:"Sunny",top:0xffd21f,shade:0xf0b400,pants:0xc8262c,hat:0x22b5e8},{n:"Night Racer",top:0x22242b,shade:0x15161b,pants:0x17181d,hat:0x8e44ff}];
-const BOARDS=[{n:"Blue",deck:0x35c3e8,grip:0x1f8fb5,wheel:0xe0302b},{n:"Wood",deck:0xd9a35f,grip:0x8a5a2b,wheel:0xf4f2ec},{n:"Blackout",deck:0x17181d,grip:0x33353d,wheel:0xffc400},{n:"Neon",deck:0x39ff88,grip:0x12663a,wheel:0xff3bd4}];
-const ROLES={[0xece8dd]:"top",[0xd8d3c6]:"shade",[0x3d3c42]:"pants",[0xd62828]:"hat",[0x35c3e8]:"deck",[0x1f8fb5]:"grip",[0xe0302b]:"wheel"};
-for(const m of parts){const k=ROLES[m.material.color.getHex()];if(k)m.userData.role=k}
-function paint(root,c,b){const col={...(LOOKS[c]||LOOKS[0]),...(BOARDS[b]||BOARDS[0])};root.traverse(m=>{const k=m.userData.role;if(k)m.material.color.setHex(col[k])})}
-const fire=Array.from({length:18},()=>{const m=new T.Mesh(SPH,new T.MeshBasicMaterial({color:0xffa51f}));m.scale.set(.012,.012,.08);m.rotation.y=-1.15;m.visible=false;P.add(m);return m});
-const sparks=Array.from({length:16},()=>{const m=new T.Mesh(SPH,new T.MeshBasicMaterial({color:0xd8d2c4,transparent:true,depthWrite:false}));P.add(m);return m});
+      // skater: rider stands sideways, chest toward +x
+      const P = new T.Group(),
+        board = new T.Group(),
+        body = new T.Group(),
+        hips = new T.Group();
+      S.add(P);
+      P.add(board, body);
+      body.add(hips);
+      function deck(w, t, c, y) {
+        const s = new T.Shape(),
+          e = 0.62 - w;
+        s.moveTo(w, -e);
+        s.lineTo(w, e);
+        s.absarc(0, e, w, 0, PI);
+        s.lineTo(-w, -e);
+        s.absarc(0, -e, w, PI, PI * 2);
+        const g = new T.ExtrudeGeometry(s, {
+            depth: t,
+            bevelEnabled: true,
+            bevelSize: 0.006,
+            bevelThickness: 0.006,
+            curveSegments: 14,
+            steps: 1,
+          }).rotateX(PI / 2),
+          p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          const d = max(0, abs(p.getZ(i)) - 0.43);
+          p.setY(i, p.getY(i) + d * d * 2.2);
+        }
+        g.computeVertexNormals();
+        mk(board, g, c, 0, y, 0);
+      }
+      deck(0.175, 0.03, 0x35c3e8, 0.15);
+      deck(0.15, 0.004, 0x1f8fb5, 0.163);
+      const wheels = [];
+      for (const z of [-0.4, 0.4]) {
+        mk(board, CYL, 0xc7ced6, 0, 0.085, z, 0.025, 0.34, 0.025).rotation.z =
+          PI / 2;
+        mk(board, BOX, 0x9aa3ad, 0, 0.11, z, 0.1, 0.045, 0.09);
+        for (const x of [-0.18, 0.18]) {
+          const w = mk(board, CYL, 0xe0302b, x, 0.072, z, 0.078, 0.085, 0.078);
+          w.rotation.z = PI / 2;
+          mk(w, CYL, 0x333a44, 0, 0, 0, 0.45, 1.06, 0.45);
+          wheels.push(w);
+        }
+      }
+      // human figure: tapered, muscle-shaped segments that overlap at the joints
+      function form(p, c, pts, sx = 1, sz = 1) {
+        return mk(
+          p,
+          new T.LatheGeometry(
+            pts.map((a) => new T.Vector2(a[1], a[0])),
+            28,
+          ),
+          c,
+          0,
+          0,
+          0,
+          sx,
+          1,
+          sz,
+        );
+      }
+      const ball = (p, c, x, y, z, a, b, d) => mk(p, SPH, c, x, y, z, a, b, d),
+        SKIN = 0xffd196,
+        TOP = 0xece8dd,
+        JEAN = 0x3d3c42,
+        HAIR = 0x17120f;
+      const cv = document.createElement("canvas");
+      cv.width = cv.height = 64;
+      const cq = cv.getContext("2d");
+      for (let i = 0; i < 64; i++) {
+        cq.fillStyle = (i + (i >> 3)) % 2 ? "#111" : "#f4f4f4";
+        cq.fillRect((i % 8) * 8, (i >> 3) * 8, 8, 8);
+      }
+      const CHK = new T.CanvasTexture(cv);
+      CHK.wrapS = T.RepeatWrapping;
+      CHK.repeat.set(2, 1);
+      const chk = (m) =>
+        (m.material = new T.MeshStandardMaterial({ map: CHK }));
+      const legs = [-1, 1].map((s) => {
+        const h = new T.Group(),
+          k = new T.Group(),
+          f = new T.Group();
+        h.position.z = s * 0.11;
+        h.rotation.x = -s * 0.23;
+        k.position.y = f.position.y = -0.42;
+        hips.add(h);
+        h.add(k);
+        k.add(f);
+        form(
+          h,
+          JEAN,
+          [
+            [-0.45, 0],
+            [-0.43, 0.07],
+            [-0.33, 0.076],
+            [-0.18, 0.096],
+            [-0.04, 0.108],
+            [0.04, 0.085],
+            [0.07, 0],
+          ],
+          1.18,
+          1.18,
+        );
+        form(
+          k,
+          JEAN,
+          [
+            [-0.4, 0],
+            [-0.39, 0.058],
+            [-0.33, 0.066],
+            [-0.16, 0.082],
+            [-0.04, 0.072],
+            [0.03, 0.068],
+            [0.06, 0],
+          ],
+          1.28,
+          1.28,
+        );
+        ball(f, 0xf4f1ea, 0.045, -0.04, 0, 0.165, 0.028, 0.078);
+        chk(ball(f, 0xffffff, 0.02, 0.002, 0, 0.125, 0.062, 0.072));
+        chk(ball(f, 0xffffff, 0.12, -0.012, 0, 0.08, 0.046, 0.068));
+        ball(f, 0xf4f1ea, 0.045, 0.045, 0, 0.06, 0.012, 0.045);
+        ball(f, 0xe9e4da, -0.01, 0.05, 0, 0.062, 0.05, 0.062);
+        f.rotation.x = s * 0.23;
+        return { h, k, f };
+      });
+      const torso = new T.Group();
+      hips.add(torso);
+      ball(hips, JEAN, 0, 0.01, 0, 0.12, 0.11, 0.175);
+      ball(hips, 0x17171b, 0, 0.075, 0, 0.112, 0.028, 0.162);
+      form(
+        torso,
+        TOP,
+        [
+          [0.05, 0],
+          [0.07, 0.15],
+          [0.17, 0.138],
+          [0.29, 0.165],
+          [0.4, 0.19],
+          [0.49, 0.185],
+          [0.55, 0.135],
+          [0.6, 0.065],
+          [0.62, 0],
+        ],
+        0.7,
+        1.08,
+      );
+      ball(torso, 0xd8d3c6, -0.095, 0.54, 0, 0.075, 0.085, 0.13);
+      ball(torso, 0xd8d3c6, 0.105, 0.2, 0, 0.035, 0.065, 0.11);
+      form(torso, SKIN, [
+        [0.56, 0.06],
+        [0.64, 0.048],
+        [0.7, 0.05],
+      ]);
+      const head = new T.Group();
+      head.position.y = 0.755;
+      head.rotation.y = 1.3;
+      torso.add(head);
+      // lifelike head: sculpted jaw and chin with painted skin, eyes, brows and lips
+      const fc = document.createElement("canvas");
+      fc.width = 1024;
+      fc.height = 512;
+      const f2 = fc.getContext("2d");
+      const oval = (x, y, a, b, c, rot = 0) => {
+        f2.fillStyle = c;
+        f2.beginPath();
+        f2.ellipse(x, y, a, b, rot, 0, PI * 2);
+        f2.fill();
+      };
+      f2.fillStyle = "#ffd196";
+      f2.fillRect(0, 0, 1024, 512);
+      f2.strokeStyle = "#2a1810";
+      f2.lineCap = "round";
+      f2.lineWidth = 9;
+      for (const s of [-1, 1]) {
+        f2.beginPath();
+        f2.moveTo(512 + s * 30, 204);
+        f2.lineTo(512 + s * 88, 196);
+        f2.stroke();
+      }
+      f2.lineWidth = 7;
+      f2.beginPath();
+      f2.moveTo(478, 346);
+      f2.quadraticCurveTo(515, 368, 552, 336);
+      f2.stroke();
+      f2.beginPath();
+      f2.moveTo(546, 328);
+      f2.lineTo(560, 342);
+      f2.stroke();
+      const skin = new T.MeshStandardMaterial({
+          map: new T.CanvasTexture(fc),
+          roughness: 0.62,
+        }),
+        flesh = new T.MeshStandardMaterial({ color: SKIN, roughness: 0.62 });
+      const hg = new T.SphereGeometry(1, 64, 48),
+        hp = hg.attributes.position;
+      for (let i = 0; i < hp.count; i++) {
+        const y = hp.getY(i);
+        if (y < 0) {
+          hp.setZ(i, hp.getZ(i) * (1 + y * y * y * 0.34));
+          if (hp.getX(i) > 0) hp.setX(i, hp.getX(i) * (1 - y * y * 0.04));
+        }
+      }
+      hg.computeVertexNormals();
+      const real = (m, mm = flesh) => {
+        m.material = mm;
+        return m;
+      };
+      real(mk(head, hg, SKIN, 0, 0, 0, 0.102, 0.124, 0.096), skin);
+      mk(head, CONE, SKIN, 0.118, -0.022, 0, 0.021, 0.062, 0.019).rotation.z =
+        -PI / 2 - 0.38;
+      for (const s of [-1, 1]) {
+        real(ball(head, SKIN, -0.008, -0.008, s * 0.093, 0.022, 0.033, 0.011));
+        ball(head, 0x14151a, 0.099, 0.012, s * 0.041, 0.012, 0.028, 0.037);
+        ball(head, 0xffffff, 0.111, 0.022, s * 0.05, 0.003, 0.006, 0.009);
+        mk(
+          head,
+          BOX,
+          0x3a3c45,
+          0.045,
+          0.022,
+          s * 0.092,
+          0.11,
+          0.009,
+          0.008,
+        ).rotation.y = s * 0.16;
+      }
+      ball(head, HAIR, -0.034, 0.018, 0, 0.09, 0.112, 0.099);
+      mk(head, BOX, 0x3a3c45, 0.108, 0.026, 0, 0.008, 0.009, 0.02);
+      const cap = (c, p0, len, k) =>
+        mk(
+          head,
+          new T.SphereGeometry(1, 24, 12, p0, len, 0, PI * 0.5),
+          c,
+          -0.008,
+          0.056,
+          0,
+          0.11 * k,
+          0.105 * k,
+          0.105 * k,
+        );
+      cap(0xd62828, 0, PI * 2, 1);
+      cap(0xc31f2e, PI * 0.68, PI * 0.64, 1.03);
+      ball(head, 0xd62828, 0.118, 0.07, 0, 0.088, 0.01, 0.086);
+      ball(head, 0xf4f2ec, 0.12, 0.061, 0, 0.086, 0.006, 0.083);
+      ball(head, 0xd62828, -0.008, 0.164, 0, 0.014, 0.01, 0.014);
+      ball(torso, 0x17171c, 0.088, 0.31, 0, 0.055, 0.25, 0.095);
+      ball(torso, 0x1f8a45, 0.14, 0.25, 0, 0.012, 0.065, 0.072);
+      for (let i = 0; i < 6; i++)
+        ball(
+          torso,
+          i % 2 ? 0xffffff : 0x3a9fd8,
+          0.139,
+          0.335 + (i % 2) * 0.012,
+          (i - 2.5) * 0.021,
+          0.012,
+          0.017,
+          0.012,
+        );
+      const arms = [-1, 1].map((s) => {
+        const a = new T.Group(),
+          f = new T.Group(),
+          w = new T.Group();
+        a.position.set(0, 0.49, s * 0.2);
+        torso.add(a);
+        form(a, TOP, [
+          [-0.33, 0],
+          [-0.31, 0.048],
+          [-0.18, 0.058],
+          [-0.05, 0.07],
+          [0.03, 0.066],
+          [0.065, 0],
+        ]);
+        f.position.y = -0.3;
+        f.rotation.z = 0.55;
+        a.add(f);
+        form(f, TOP, [
+          [-0.19, 0.038],
+          [-0.1, 0.048],
+          [0, 0.05],
+          [0.04, 0],
+        ]);
+        form(f, SKIN, [
+          [-0.26, 0],
+          [-0.25, 0.028],
+          [-0.18, 0.036],
+        ]);
+        w.position.y = -0.27;
+        f.add(w);
+        ball(w, SKIN, 0, -0.025, 0, 0.026, 0.045, 0.038);
+        for (let i = 0; i < 4; i++)
+          ball(w, SKIN, 0.006, -0.075, (i - 1.5) * 0.018, 0.011, 0.034, 0.009);
+        ball(w, SKIN, 0.028, -0.035, -s * 0.028, 0.012, 0.03, 0.012);
+        a.userData.e = f;
+        return a;
+      });
+      // cartoon look: banded shading plus a black outline around rider and board
+      const ramp = new T.DataTexture(
+        new Uint8Array([135, 135, 135, 205, 205, 205, 255, 255, 255]),
+        3,
+        1,
+        T.RGBFormat,
+      );
+      ramp.needsUpdate = true;
+      const ink = new T.ShaderMaterial({
+        side: T.BackSide,
+        vertexShader:
+          "void main(){vec4 m=modelViewMatrix*vec4(position,1.);m.xyz+=normalize(normalMatrix*normal)*.012;gl_Position=projectionMatrix*m;}",
+        fragmentShader: "void main(){gl_FragColor=vec4(.05,.04,.05,1.);}",
+      });
+      const parts = [];
+      P.traverse((m) => m.isMesh && parts.push(m));
+      for (const m of parts) {
+        if (m.userData.real) continue;
+        m.material = new T.MeshToonMaterial({
+          color: m.material.color,
+          map: m.material.map,
+          gradientMap: ramp,
+          side: T.DoubleSide,
+        });
+        m.receiveShadow = false;
+        if (m.geometry !== SPH || min(m.scale.x, m.scale.y, m.scale.z) > 0.027)
+          m.add(new T.Mesh(m.geometry, ink));
+      }
+      // multiplayer outfits and boards
+      const LOOKS = [
+        {
+          n: "Red Cap",
+          top: 0xece8dd,
+          shade: 0xd8d3c6,
+          pants: 0x3d3c42,
+          hat: 0xd62828,
+        },
+        {
+          n: "Street Orange",
+          top: 0xf57c1f,
+          shade: 0xd9660f,
+          pants: 0x3f5f8c,
+          hat: 0xb71c1c,
+        },
+        {
+          n: "Sunny",
+          top: 0xffd21f,
+          shade: 0xf0b400,
+          pants: 0xc8262c,
+          hat: 0x22b5e8,
+        },
+        {
+          n: "Night Racer",
+          top: 0x22242b,
+          shade: 0x15161b,
+          pants: 0x17181d,
+          hat: 0x8e44ff,
+        },
+      ];
+      const BOARDS = [
+        { n: "Blue", deck: 0x35c3e8, grip: 0x1f8fb5, wheel: 0xe0302b },
+        { n: "Wood", deck: 0xd9a35f, grip: 0x8a5a2b, wheel: 0xf4f2ec },
+        { n: "Blackout", deck: 0x17181d, grip: 0x33353d, wheel: 0xffc400 },
+        { n: "Neon", deck: 0x39ff88, grip: 0x12663a, wheel: 0xff3bd4 },
+      ];
+      const ROLES = {
+        [0xece8dd]: "top",
+        [0xd8d3c6]: "shade",
+        [0x3d3c42]: "pants",
+        [0xd62828]: "hat",
+        [0x35c3e8]: "deck",
+        [0x1f8fb5]: "grip",
+        [0xe0302b]: "wheel",
+      };
+      for (const m of parts) {
+        const k = ROLES[m.material.color.getHex()];
+        if (k) m.userData.role = k;
+      }
+      function paint(root, c, b) {
+        const col = { ...(LOOKS[c] || LOOKS[0]), ...(BOARDS[b] || BOARDS[0]) };
+        root.traverse((m) => {
+          const k = m.userData.role;
+          if (k) m.material.color.setHex(col[k]);
+        });
+      }
+      const fire = Array.from({ length: 18 }, () => {
+        const m = new T.Mesh(SPH, new T.MeshBasicMaterial({ color: 0xffa51f }));
+        m.scale.set(0.012, 0.012, 0.08);
+        m.rotation.y = -1.15;
+        m.visible = false;
+        P.add(m);
+        return m;
+      });
+      const sparks = Array.from({ length: 16 }, () => {
+        const m = new T.Mesh(
+          SPH,
+          new T.MeshBasicMaterial({
+            color: 0xd8d2c4,
+            transparent: true,
+            depthWrite: false,
+          }),
+        );
+        P.add(m);
+        return m;
+      });
 
-let lv=0,mode=0,world,chunks={},got=new Set,G=null,state="menu",keys={},muted=false;
-const cx=s=>{const a=L[lv].c*min(1,max(0,(s-40)/150));return a*(sin(s/95)+.45*sin(s/41+1))};
-const cy=s=>-L[lv].sl*s,road=s=>Math.atan(cx(s+1)-cx(s));
-const bridge=s=>lv>1&&lv<5&&s%900>500&&s%900<600,tunnel=s=>lv>0&&lv<5&&s%700>300&&s%700<380;
+      let lv = 0,
+        mode = 0,
+        world,
+        chunks = {},
+        got = new Set(),
+        G = null,
+        state = "menu",
+        keys = {},
+        muted = false;
+      const cx = (s) => {
+        const a = L[lv].c * min(1, max(0, (s - 40) / 150));
+        return a * (sin(s / 95) + 0.45 * sin(s / 41 + 1));
+      };
+      const cy = (s) => -L[lv].sl * s,
+        road = (s) => Math.atan(cx(s + 1) - cx(s));
+      const bridge = (s) => lv > 1 && lv < 5 && s % 900 > 500 && s % 900 < 600,
+        tunnel = (s) => lv > 0 && lv < 5 && s % 700 > 300 && s % 700 < 380;
 
-function strip(g,s0,a,b,ya,yb,c){const v=[],ix=[];for(let i=0;i<=16;i++){const s=s0+i*5;v.push(cx(s)+a,cy(s)+ya,-s,cx(s)+b,cy(s)+yb,-s);if(i<16){const j=i*2;ix.push(j,j+1,j+2,j+1,j+3,j+2)}}
-const q=new T.BufferGeometry();q.setAttribute("position",new T.Float32BufferAttribute(v,3));q.setIndex(ix);q.computeVertexNormals();const m=mk(g,q,c,0,0,0);m.castShadow=false;m.userData.own=1}
+      function strip(g, s0, a, b, ya, yb, c) {
+        const v = [],
+          ix = [];
+        for (let i = 0; i <= 16; i++) {
+          const s = s0 + i * 5;
+          v.push(cx(s) + a, cy(s) + ya, -s, cx(s) + b, cy(s) + yb, -s);
+          if (i < 16) {
+            const j = i * 2;
+            ix.push(j, j + 1, j + 2, j + 1, j + 3, j + 2);
+          }
+        }
+        const q = new T.BufferGeometry();
+        q.setAttribute("position", new T.Float32BufferAttribute(v, 3));
+        q.setIndex(ix);
+        q.computeVertexNormals();
+        const m = mk(g, q, c, 0, 0, 0);
+        m.castShadow = false;
+        m.userData.own = 1;
+      }
 
-// Bacolod venue: banderitas, palms, street signs and a twin-tower cathedral
-const signs={};function sign(g,text,x,y,z){if(!signs[text]){const c=document.createElement("canvas");c.width=512;c.height=96;const q=c.getContext("2d");q.fillStyle="#0b6b46";q.fillRect(0,0,512,96);q.fillStyle="#fff";q.font="bold 56px sans-serif";q.textAlign="center";q.fillText(text,256,68);signs[text]=new T.MeshBasicMaterial({map:new T.CanvasTexture(c)})}
- mk(g,BOX,0x333333,x,y,z-.1,7.2,1.4,.1).material=signs[text]}
-function venue(g,s,x,y){const col=[0xff3b6b,0xffc400,0x19b5fe,0x2ecc71,0xb05cff];
- if(s%20==0){mk(g,BOX,0x333333,x,y+6.2,-s,15,.03,.03);for(let i=-6;i<=6;i++)mk(g,CONE,col[(i+6)%5],x+i,y+5.85,-s,.3,.7,.04).rotation.z=PI}
- if(s%20==10)for(const d of[-8.6,8.6]){mk(g,CYL,0x8a6a45,x+d,y+2.6,-s,.18,5.2,.18);for(let i=0;i<7;i++){const a=i*.9,m=mk(g,SPH,0x2f8f3e,x+d+cos(a)*1.1,y+5.1,-s+sin(a)*1.1,1.4,.08,.34);m.rotation.set(0,-a,-.35,"YXZ")}}
- if(s%400==100)sign(g,s==100?"BACOLOD CITY":"LACSON STREET",x,y+7.6,-s);
- if(s==900){const X=x+20;mk(g,BOX,0xe3d6bd,X,y+5,-s,8,10,9);mk(g,CONE,0x9b4a35,X,y+12,-s,5,4,5);for(const z of[-7,7]){mk(g,BOX,0xd9cbb0,X-1,y+8,-s+z,4,16,4);mk(g,CONE,0x9b4a35,X-1,y+18.5,-s+z,2.8,5,2.8);mk(g,BOX,0xffffff,X-1,y+22,-s+z,.2,2,.2);mk(g,BOX,0xffffff,X-1,y+22.3,-s+z,.2,.2,1.1)}
-  for(const z of[-2.5,0,2.5])mk(g,BOX,0x4a3326,X-4.05,y+2,-s+z,.2,3.6,1.4)}}
-function build(n){
- const g=new T.Group(),it=[],l=L[lv],s0=n*80;let seed=(n+2)*99+lv*7+5;
- const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;rnd();rnd();
- strip(g,s0,-7,7,0,0,0x34373d);
- for(const o of[-6.4,6.4])strip(g,s0,o,o+.15,.02,.02,0xe8e8e8);
- const br=bridge(s0+40);
- if(!br){const city=l.type=="city";strip(g,s0,-60,-7,city?0:14,-.05,l.g);strip(g,s0,7,60,-.05,city?0:-14,l.g)}
- else mk(g,BOX,0x2f7fb5,cx(s0+40),cy(s0+80)-25,-s0-40,200,1,90);
- for(let s=s0;s<s0+80;s+=5){
-  const x=cx(s),y=cy(s),a=-road(s);
-  if(s%10==0){mk(g,BOX,0xf2c230,x,y+.02,-s,.14,.02,4).rotation.y=a;
-   if(tunnel(s))mk(g,ARCH,0x6d6a66,x,y,-s).rotation.y=a;
-   if(br)for(const d of[-7.5,7.5]){mk(g,BOX,0xc4472f,x+d,y+2,-s,.3,4,.3);mk(g,BOX,0xc4472f,x+d,y+4,-s-5,.2,.2,10)}}
-  if(lv==5)venue(g,s,x,y);
-  for(const d of[-7.3,7.3])mk(g,BOX,s%10?0xd9dde2:0xc4472f,x+d,y+.6,-s,.2,.35,5.2).rotation.y=a;
-  if(br)continue;
-  for(const side of[-1,1]){const d=10+rnd()*(l.type=="city"?3:24),h=4+rnd()*6,X=x+side*(d+(l.type=="city"?2:0)),Y=y+(l.type=="city"?0:-side*14*(d-7)/53);
-   if(tunnel(s))continue;
-   if(l.type=="city"){if(s%10==0&&!(lv==5&&abs(s-900)<30)){mk(g,BOX,[0xc9b6a0,0x8d9bb0,0xb5745c,0xdcd7cc][rnd()*4|0],X+side*2,Y+h,-s,7,h*2.4,8);for(let f=2;f<h*2;f+=2.5)mk(g,BOX,0xffe6a3,X-side*1.55,Y+f,-s,.1,.8,6)}}
-   else if(l.type=="tree"||rnd()<.35){mk(g,CYL,0x5b3f2a,X,Y+1,-s,.25,2,.25);for(let j=0;j<3;j++)mk(g,CONE,[0x264d31,0x2f5d3a,0x3c7045][j],X,Y+1.6+h*(.2+j*.24),-s,h*(.34-j*.075),h*.5,h*(.34-j*.075))}
-   else mk(g,ROCK,0x8b8178,X,Y,-s-rnd()*4,h*.4,h*.55,h*.4)}
- }
- for(let s=s0+10;s<s0+80;s+=20){
-  if(s<60||(mode!=1&&s>l.len-30))continue;
-  const r=rnd(),off=(rnd()*2-1)*5,hard=l.o*(mode==1?1+s/3000:1),o={s,off,id:n+":"+s};
-  if(lv==0&&s<260||r>hard*.55)continue;
-  const q=rnd(),m=new T.Group();g.add(m);o.m=m;
-  if(q<.22){o.t="ramp";mk(m,BOX,0xb98a55,0,.35,0,3,.15,3).rotation.x=.25}
-  else if(q<.45){o.t="hit";o.w=.8;o.d=.8;o.h=.9;mk(m,ROCK,0x77706a,0,.4,0,.8,.7,.8)}
-  else if(q<.68){o.t="hit";o.w=1.4;o.d=.4;o.h=.9;mk(m,BOX,0xff7a1a,0,.55,0,2.6,.5,.25);for(const x of[-1,1])mk(m,BOX,0xeeeeee,x,.25,0,.15,.5,.4)}
-  else{o.t="hit";o.w=1.3;o.d=2.2;o.h=1.9;o.car=rnd()<.5?4:0;const col=[0x2b6fd6,0xd93a3a,0xe8e8e8,0x2e9e6b][rnd()*4|0];mk(m,CAR,col,0,0,0);mk(m,GLASS,0x1d3348,0,0,0);mk(m,ROOF,col,0,0,0);for(const x of[-.95,.95]){for(const z of[-1.35,1.35]){const w=mk(m,CYL,0x111111,x,.42,z,.42,.28,.42);w.rotation.z=PI/2;mk(w,CYL,0xc7ced6,0,0,0,.55,1.08,.55)}}for(const x of[-.65,.65]){mk(m,SPH,0xfff4c2,x,.75,-2.13,.18,.1,.06);mk(m,SPH,0xff2b2b,x,.85,2.1,.18,.09,.06)}}
-  place(o);it.push(o)}
- for(let s=s0;s<s0+80;s+=5){const fin=mode!=1&&s==l.len;if(s&&(s%400==0||fin)){for(const d of[-7,7])mk(g,BOX,0x222831,cx(s)+d,cy(s)+2.5,-s,.4,5,.4);mk(g,BOX,fin?0xffffff:0xffb21e,cx(s),cy(s)+5,-s,14.4,.8,.3)}}
- if(mode!=1)for(const k of[1,2]){const z=Math.round(k*l.len/15)*5;if(z>=s0&&z<s0+80){for(const d of[-7,7])mk(g,BOX,0x222831,cx(z)+d,cy(z)+2.5,-z,.5,5,.5);mk(g,BOX,0x35d07f,cx(z),cy(z)+5,-z,14.4,1,.3)}}
- S.add(g);return{g,it}}
-function profile(pts,w){const s=new T.Shape();s.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))p.length>2?s.quadraticCurveTo(...p):s.lineTo(...p);return new T.ExtrudeGeometry(s,{depth:w,bevelEnabled:true,bevelSize:.09,bevelThickness:.09,bevelSegments:4,curveSegments:10}).translate(0,0,-w/2).rotateY(PI/2)}
-const CAR=profile([[-2,.45],[2,.45],[2.15,.6,2.05,.82],[1.9,1,.9,1.08],[-1.5,1.12],[-2.1,1.05,-2,.45]],1.8),GLASS=profile([[-1.45,1.15],[.85,1.12],[.35,1.68,-.1,1.7],[-.8,1.72],[-1.3,1.65,-1.45,1.15]],1.55),ROOF=profile([[-1,1.73],[-.05,1.73],[-.5,1.82,-1,1.73]],1.45);
-const dome=new T.Group();S.add(dome);const skyMat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{h:{value:new T.Color}},vertexShader:'varying float y;void main(){y=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 h;varying float y;void main(){gl_FragColor=vec4(mix(h,h*vec3(.35,.55,.85),smoothstep(0.,.6,y)),1.);}'});
-const sk=new T.Mesh(new T.SphereGeometry(520,24,16),skyMat);sk.renderOrder=-2;dome.add(sk);
-const far=new T.MeshBasicMaterial({color:0x6d819c,fog:false}),snow=new T.MeshBasicMaterial({color:0xe8eef6,fog:false});
-for(let i=0;i<26;i++){const a=i/26*PI*2,h=70+(i*47%60),r=100;for(const[m,k]of[[far,1],[snow,.28]]){const c=new T.Mesh(CONE,m);c.scale.set(r*k*1.01,h*k,r*k*1.01);c.position.set(cos(a)*420,-70+h*(1-k/2),sin(a)*420);dome.add(c)}}
-function place(o){o.m.position.set(cx(o.s)+o.off,cy(o.s),-o.s);o.m.rotation.y=-road(o.s)}
-function drop(n){S.remove(chunks[n].g);chunks[n].g.traverse(m=>m.userData.own&&m.geometry.dispose());delete chunks[n]}
-function stream(s){const a=max(-1,(s/80|0)-1);for(let n=a;n<a+6;n++)chunks[n]||(chunks[n]=build(n));for(const n in chunks)if(n<a||n>=a+6)drop(n)}
-function clear(){for(const n in chunks)drop(n)}
+      // Bacolod venue: banderitas, palms, street signs and a twin-tower cathedral
+      const signs = {};
+      function sign(g, text, x, y, z) {
+        if (!signs[text]) {
+          const c = document.createElement("canvas");
+          c.width = 512;
+          c.height = 96;
+          const q = c.getContext("2d");
+          q.fillStyle = "#0b6b46";
+          q.fillRect(0, 0, 512, 96);
+          q.fillStyle = "#fff";
+          q.font = "bold 56px sans-serif";
+          q.textAlign = "center";
+          q.fillText(text, 256, 68);
+          signs[text] = new T.MeshBasicMaterial({
+            map: new T.CanvasTexture(c),
+          });
+        }
+        mk(g, BOX, 0x333333, x, y, z - 0.1, 7.2, 1.4, 0.1).material =
+          signs[text];
+      }
+      function venue(g, s, x, y) {
+        const col = [0xff3b6b, 0xffc400, 0x19b5fe, 0x2ecc71, 0xb05cff];
+        if (s % 20 == 0) {
+          mk(g, BOX, 0x333333, x, y + 6.2, -s, 15, 0.03, 0.03);
+          for (let i = -6; i <= 6; i++)
+            mk(
+              g,
+              CONE,
+              col[(i + 6) % 5],
+              x + i,
+              y + 5.85,
+              -s,
+              0.3,
+              0.7,
+              0.04,
+            ).rotation.z = PI;
+        }
+        if (s % 20 == 10)
+          for (const d of [-8.6, 8.6]) {
+            mk(g, CYL, 0x8a6a45, x + d, y + 2.6, -s, 0.18, 5.2, 0.18);
+            for (let i = 0; i < 7; i++) {
+              const a = i * 0.9,
+                m = mk(
+                  g,
+                  SPH,
+                  0x2f8f3e,
+                  x + d + cos(a) * 1.1,
+                  y + 5.1,
+                  -s + sin(a) * 1.1,
+                  1.4,
+                  0.08,
+                  0.34,
+                );
+              m.rotation.set(0, -a, -0.35, "YXZ");
+            }
+          }
+        if (s % 400 == 100)
+          sign(g, s == 100 ? "BACOLOD CITY" : "LACSON STREET", x, y + 7.6, -s);
+        if (s == 900) {
+          const X = x + 20;
+          mk(g, BOX, 0xe3d6bd, X, y + 5, -s, 8, 10, 9);
+          mk(g, CONE, 0x9b4a35, X, y + 12, -s, 5, 4, 5);
+          for (const z of [-7, 7]) {
+            mk(g, BOX, 0xd9cbb0, X - 1, y + 8, -s + z, 4, 16, 4);
+            mk(g, CONE, 0x9b4a35, X - 1, y + 18.5, -s + z, 2.8, 5, 2.8);
+            mk(g, BOX, 0xffffff, X - 1, y + 22, -s + z, 0.2, 2, 0.2);
+            mk(g, BOX, 0xffffff, X - 1, y + 22.3, -s + z, 0.2, 0.2, 1.1);
+          }
+          for (const z of [-2.5, 0, 2.5])
+            mk(g, BOX, 0x4a3326, X - 4.05, y + 2, -s + z, 0.2, 3.6, 1.4);
+        }
+      }
+      function build(n) {
+        const g = new T.Group(),
+          it = [],
+          l = L[lv],
+          s0 = n * 80;
+        let seed = (n + 2) * 99 + lv * 7 + 5;
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        rnd();
+        rnd();
+        strip(g, s0, -7, 7, 0, 0, 0x34373d);
+        for (const o of [-6.4, 6.4])
+          strip(g, s0, o, o + 0.15, 0.02, 0.02, 0xe8e8e8);
+        const br = bridge(s0 + 40);
+        if (!br) {
+          const city = l.type == "city";
+          strip(g, s0, -60, -7, city ? 0 : 14, -0.05, l.g);
+          strip(g, s0, 7, 60, -0.05, city ? 0 : -14, l.g);
+        } else
+          mk(
+            g,
+            BOX,
+            0x2f7fb5,
+            cx(s0 + 40),
+            cy(s0 + 80) - 25,
+            -s0 - 40,
+            200,
+            1,
+            90,
+          );
+        for (let s = s0; s < s0 + 80; s += 5) {
+          const x = cx(s),
+            y = cy(s),
+            a = -road(s);
+          if (s % 10 == 0) {
+            mk(g, BOX, 0xf2c230, x, y + 0.02, -s, 0.14, 0.02, 4).rotation.y = a;
+            if (tunnel(s)) mk(g, ARCH, 0x6d6a66, x, y, -s).rotation.y = a;
+            if (br)
+              for (const d of [-7.5, 7.5]) {
+                mk(g, BOX, 0xc4472f, x + d, y + 2, -s, 0.3, 4, 0.3);
+                mk(g, BOX, 0xc4472f, x + d, y + 4, -s - 5, 0.2, 0.2, 10);
+              }
+          }
+          if (lv == 5) venue(g, s, x, y);
+          for (const d of [-7.3, 7.3])
+            mk(
+              g,
+              BOX,
+              s % 10 ? 0xd9dde2 : 0xc4472f,
+              x + d,
+              y + 0.6,
+              -s,
+              0.2,
+              0.35,
+              5.2,
+            ).rotation.y = a;
+          if (br) continue;
+          for (const side of [-1, 1]) {
+            const d = 10 + rnd() * (l.type == "city" ? 3 : 24),
+              h = 4 + rnd() * 6,
+              X = x + side * (d + (l.type == "city" ? 2 : 0)),
+              Y = y + (l.type == "city" ? 0 : (-side * 14 * (d - 7)) / 53);
+            if (tunnel(s)) continue;
+            if (l.type == "city") {
+              if (s % 10 == 0 && !(lv == 5 && abs(s - 900) < 30)) {
+                mk(
+                  g,
+                  BOX,
+                  [0xc9b6a0, 0x8d9bb0, 0xb5745c, 0xdcd7cc][(rnd() * 4) | 0],
+                  X + side * 2,
+                  Y + h,
+                  -s,
+                  7,
+                  h * 2.4,
+                  8,
+                );
+                for (let f = 2; f < h * 2; f += 2.5)
+                  mk(g, BOX, 0xffe6a3, X - side * 1.55, Y + f, -s, 0.1, 0.8, 6);
+              }
+            } else if (l.type == "tree" || rnd() < 0.35) {
+              mk(g, CYL, 0x5b3f2a, X, Y + 1, -s, 0.25, 2, 0.25);
+              for (let j = 0; j < 3; j++)
+                mk(
+                  g,
+                  CONE,
+                  [0x264d31, 0x2f5d3a, 0x3c7045][j],
+                  X,
+                  Y + 1.6 + h * (0.2 + j * 0.24),
+                  -s,
+                  h * (0.34 - j * 0.075),
+                  h * 0.5,
+                  h * (0.34 - j * 0.075),
+                );
+            } else
+              mk(
+                g,
+                ROCK,
+                0x8b8178,
+                X,
+                Y,
+                -s - rnd() * 4,
+                h * 0.4,
+                h * 0.55,
+                h * 0.4,
+              );
+          }
+        }
+        for (let s = s0 + 10; s < s0 + 80; s += 20) {
+          if (s < 60 || (mode != 1 && s > l.len - 30)) continue;
+          const r = rnd(),
+            off = (rnd() * 2 - 1) * 5,
+            hard = l.o * (mode == 1 ? 1 + s / 3000 : 1),
+            o = { s, off, id: n + ":" + s };
+          if ((lv == 0 && s < 260) || r > hard * 0.55) continue;
+          const q = rnd(),
+            m = new T.Group();
+          g.add(m);
+          o.m = m;
+          if (q < 0.22) {
+            o.t = "ramp";
+            mk(m, BOX, 0xb98a55, 0, 0.35, 0, 3, 0.15, 3).rotation.x = 0.25;
+          } else if (q < 0.45) {
+            o.t = "hit";
+            o.w = 0.8;
+            o.d = 0.8;
+            o.h = 0.9;
+            mk(m, ROCK, 0x77706a, 0, 0.4, 0, 0.8, 0.7, 0.8);
+          } else if (q < 0.68) {
+            o.t = "hit";
+            o.w = 1.4;
+            o.d = 0.4;
+            o.h = 0.9;
+            mk(m, BOX, 0xff7a1a, 0, 0.55, 0, 2.6, 0.5, 0.25);
+            for (const x of [-1, 1])
+              mk(m, BOX, 0xeeeeee, x, 0.25, 0, 0.15, 0.5, 0.4);
+          } else {
+            o.t = "hit";
+            o.w = 1.3;
+            o.d = 2.2;
+            o.h = 1.9;
+            o.car = rnd() < 0.5 ? 4 : 0;
+            const col = [0x2b6fd6, 0xd93a3a, 0xe8e8e8, 0x2e9e6b][
+              (rnd() * 4) | 0
+            ];
+            mk(m, CAR, col, 0, 0, 0);
+            mk(m, GLASS, 0x1d3348, 0, 0, 0);
+            mk(m, ROOF, col, 0, 0, 0);
+            for (const x of [-0.95, 0.95]) {
+              for (const z of [-1.35, 1.35]) {
+                const w = mk(m, CYL, 0x111111, x, 0.42, z, 0.42, 0.28, 0.42);
+                w.rotation.z = PI / 2;
+                mk(w, CYL, 0xc7ced6, 0, 0, 0, 0.55, 1.08, 0.55);
+              }
+            }
+            for (const x of [-0.65, 0.65]) {
+              mk(m, SPH, 0xfff4c2, x, 0.75, -2.13, 0.18, 0.1, 0.06);
+              mk(m, SPH, 0xff2b2b, x, 0.85, 2.1, 0.18, 0.09, 0.06);
+            }
+          }
+          place(o);
+          it.push(o);
+        }
+        for (let s = s0; s < s0 + 80; s += 5) {
+          const fin = mode != 1 && s == l.len;
+          if (s && (s % 400 == 0 || fin)) {
+            for (const d of [-7, 7])
+              mk(g, BOX, 0x222831, cx(s) + d, cy(s) + 2.5, -s, 0.4, 5, 0.4);
+            mk(
+              g,
+              BOX,
+              fin ? 0xffffff : 0xffb21e,
+              cx(s),
+              cy(s) + 5,
+              -s,
+              14.4,
+              0.8,
+              0.3,
+            );
+          }
+        }
+        if (mode != 1)
+          for (const k of [1, 2]) {
+            const z = Math.round((k * l.len) / 15) * 5;
+            if (z >= s0 && z < s0 + 80) {
+              for (const d of [-7, 7])
+                mk(g, BOX, 0x222831, cx(z) + d, cy(z) + 2.5, -z, 0.5, 5, 0.5);
+              mk(g, BOX, 0x35d07f, cx(z), cy(z) + 5, -z, 14.4, 1, 0.3);
+            }
+          }
+        S.add(g);
+        return { g, it };
+      }
+      function profile(pts, w) {
+        const s = new T.Shape();
+        s.moveTo(pts[0][0], pts[0][1]);
+        for (const p of pts.slice(1))
+          p.length > 2 ? s.quadraticCurveTo(...p) : s.lineTo(...p);
+        return new T.ExtrudeGeometry(s, {
+          depth: w,
+          bevelEnabled: true,
+          bevelSize: 0.09,
+          bevelThickness: 0.09,
+          bevelSegments: 4,
+          curveSegments: 10,
+        })
+          .translate(0, 0, -w / 2)
+          .rotateY(PI / 2);
+      }
+      const CAR = profile(
+          [
+            [-2, 0.45],
+            [2, 0.45],
+            [2.15, 0.6, 2.05, 0.82],
+            [1.9, 1, 0.9, 1.08],
+            [-1.5, 1.12],
+            [-2.1, 1.05, -2, 0.45],
+          ],
+          1.8,
+        ),
+        GLASS = profile(
+          [
+            [-1.45, 1.15],
+            [0.85, 1.12],
+            [0.35, 1.68, -0.1, 1.7],
+            [-0.8, 1.72],
+            [-1.3, 1.65, -1.45, 1.15],
+          ],
+          1.55,
+        ),
+        ROOF = profile(
+          [
+            [-1, 1.73],
+            [-0.05, 1.73],
+            [-0.5, 1.82, -1, 1.73],
+          ],
+          1.45,
+        );
+      const dome = new T.Group();
+      S.add(dome);
+      const skyMat = new T.ShaderMaterial({
+        side: T.BackSide,
+        depthWrite: false,
+        uniforms: { h: { value: new T.Color() } },
+        vertexShader:
+          "varying float y;void main(){y=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+        fragmentShader:
+          "uniform vec3 h;varying float y;void main(){gl_FragColor=vec4(mix(h,h*vec3(.35,.55,.85),smoothstep(0.,.6,y)),1.);}",
+      });
+      const sk = new T.Mesh(new T.SphereGeometry(520, 24, 16), skyMat);
+      sk.renderOrder = -2;
+      dome.add(sk);
+      const far = new T.MeshBasicMaterial({ color: 0x6d819c, fog: false }),
+        snow = new T.MeshBasicMaterial({ color: 0xe8eef6, fog: false });
+      for (let i = 0; i < 26; i++) {
+        const a = (i / 26) * PI * 2,
+          h = 70 + ((i * 47) % 60),
+          r = 100;
+        for (const [m, k] of [
+          [far, 1],
+          [snow, 0.28],
+        ]) {
+          const c = new T.Mesh(CONE, m);
+          c.scale.set(r * k * 1.01, h * k, r * k * 1.01);
+          c.position.set(cos(a) * 420, -70 + h * (1 - k / 2), sin(a) * 420);
+          dome.add(c);
+        }
+      }
+      function place(o) {
+        o.m.position.set(cx(o.s) + o.off, cy(o.s), -o.s);
+        o.m.rotation.y = -road(o.s);
+      }
+      function drop(n) {
+        S.remove(chunks[n].g);
+        chunks[n].g.traverse((m) => m.userData.own && m.geometry.dispose());
+        delete chunks[n];
+      }
+      function stream(s) {
+        const a = max(-1, ((s / 80) | 0) - 1);
+        for (let n = a; n < a + 6; n++) chunks[n] || (chunks[n] = build(n));
+        for (const n in chunks) if (n < a || n >= a + 6) drop(n);
+      }
+      function clear() {
+        for (const n in chunks) drop(n);
+      }
 
-// audio
-let A,roll,wind,master,beat=0;
-function audio(){if(A){A.resume();return}A=new(window.AudioContext||webkitAudioContext)();master=A.createGain();master.connect(A.destination);
- const b=A.createBuffer(1,A.sampleRate*2,A.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;A.noise=b;
- const loop=(type,f)=>{const s=A.createBufferSource(),q=A.createBiquadFilter(),g=A.createGain();s.buffer=b;s.loop=true;q.type=type;q.frequency.value=f;g.gain.value=0;s.connect(q);q.connect(g);g.connect(master);s.start();return g};
- roll=loop("lowpass",300);wind=loop("bandpass",900);
- setInterval(()=>{if(state!="ride")return;const n=[55,55,82,65,49,49,73,98][beat%8];tone(n,.22,"triangle",.12);if(beat%2)tone(n*[4,6,5,8][beat/2&3],.12,"square",.025);beat++},230)}
-function tone(f,d,type="square",v=.12,to){if(!A)return;const o=A.createOscillator(),g=A.createGain(),t=A.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);to&&o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d)}
+      // audio
+      let A,
+        roll,
+        wind,
+        master,
+        beat = 0;
+      function audio() {
+        if (A) {
+          A.resume();
+          return;
+        }
+        A = new (window.AudioContext || webkitAudioContext)();
+        master = A.createGain();
+        master.connect(A.destination);
+        const b = A.createBuffer(1, A.sampleRate * 2, A.sampleRate),
+          d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        A.noise = b;
+        const loop = (type, f) => {
+          const s = A.createBufferSource(),
+            q = A.createBiquadFilter(),
+            g = A.createGain();
+          s.buffer = b;
+          s.loop = true;
+          q.type = type;
+          q.frequency.value = f;
+          g.gain.value = 0;
+          s.connect(q);
+          q.connect(g);
+          g.connect(master);
+          s.start();
+          return g;
+        };
+        roll = loop("lowpass", 300);
+        wind = loop("bandpass", 900);
+        setInterval(() => {
+          if (state != "ride") return;
+          const n = [55, 55, 82, 65, 49, 49, 73, 98][beat % 8];
+          tone(n, 0.22, "triangle", 0.12);
+          if (beat % 2)
+            tone(n * [4, 6, 5, 8][(beat / 2) & 3], 0.12, "square", 0.025);
+          beat++;
+        }, 230);
+      }
+      function tone(f, d, type = "square", v = 0.12, to) {
+        if (!A) return;
+        const o = A.createOscillator(),
+          g = A.createGain(),
+          t = A.currentTime;
+        o.type = type;
+        o.frequency.setValueAtTime(f, t);
+        to && o.frequency.exponentialRampToValueAtTime(to, t + d);
+        g.gain.setValueAtTime(v, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + d);
+        o.connect(g);
+        g.connect(master);
+        o.start(t);
+        o.stop(t + d);
+      }
 
-// game
-let note="",noteT=0;const say=(t,d=1.6)=>{note=t;noteT=d};
-function start(){audio();clear();got=new Set;stream(0);
- G={s:0,x:0,v:5,a:0,h:0,vy:0,score:0,coins:0,lives:3,cp:0,t:0,count:3.2,crash:0,trick:null,spin:0,combo:0,pend:0,drift:0,safe:0,lean:0,tut:0};
- G.lap=1;state="ride";$("menu").style.display="none";$("bp").textContent="Pause";C.position.set(0,3,6);noteT=0}
-function menu(title="Summit Line",sub=""){state="menu";const m=$("menu");m.style.display="flex";
- m.innerHTML=`<h1>${title}</h1><p>${sub||"Finish all 3 laps to win. W push, S slide brake, A/D steer, Space jump, R stand, Shift drift, 1/2 tricks in the air, P pause."}</p><div class="row">${MODES.map((n,i)=>`<button data-m="${i}" class="${i==mode?"on":""}">${n}</button>`).join("")}</div><div class="row">${L.map((l,i)=>`<button data-l="${i}" class="${i==lv?"on":""}" ${mode==0&&i>=store.u&&i<5?"disabled":""}>${l.n}</button>`).join("")}</div><div class="row"><button class="go" id="go">Start ride</button><button id="mp">Multiplayer</button></div><p id="net"></p>`;
- m.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.id=="mp")return picker();if(b.id=="go"){leave();return start()}leave();if(b.dataset.m)mode=+b.dataset.m;else lv=+b.dataset.l;if(mode==0)lv=min(lv,store.u-1);clear();got=new Set;stream(0);menu(title,sub)})}
-const key=()=>mode+"-"+lv;
-// live two-player race over WebRTC (PeerJS public server)
-let peer=null,con=null,race=false,other=null,ghost=null,sent=0;const LOBBY="summitline-lacson-lobby-v1";
-const status=m=>{const e=$("net");if(e)e.textContent=m};
-function leave(later){const c=con,p=peer;con=peer=other=null;race=false;if(ghost){S.remove(ghost);ghost=null}const off=()=>{c&&c.close();p&&p.destroy()};later?setTimeout(off,1500):off()}
-function picker(){const m=$("menu"),row=(list,key,cur,part)=>`<div class="row">${list.map((o,i)=>`<button data-${key}="${i}" class="${i==cur?"on":""}"><span style="color:#${o[part].toString(16).padStart(6,"0")};text-shadow:0 0 2px #000">●</span> ${o.n}</button>`).join("")}</div>`;
- paint(P,store.ch||0,store.bd||0);m.innerHTML=`<h1>Multiplayer</h1><p>Choose your skater</p>${row(LOOKS,"c",store.ch||0,"top")}<p>Choose your skateboard</p>${row(BOARDS,"b",store.bd||0,"deck")}<div class="row"><button class="go" id="find">Find a rival</button><button id="back">Back</button></div><p id="net"></p>`;
- m.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.id=="find")return quick();leave();if(b.id=="back")return menu();if(b.dataset.c)store.ch=+b.dataset.c;else store.bd=+b.dataset.b;save();picker()})}
-function fail(){leave();status("Live race could not connect. Try it from your GitHub Pages link.")}
-function begin(){mode=2;lv=5;start();race=true;other=null}
-function wire(c,host){con=c;c.on("open",()=>{if(host){c.send({go:1});begin()}});
- c.on("data",d=>{if(c!==con)return;if(d.go)begin();else if(d.win!=null){leave(true);menu("You lose",`Your rival finished in ${d.win.toFixed(1)} s.`)}else other=d});
- c.on("close",()=>{if(c===con){say("Rival left the race",3);status("Rival left.");leave()}})}
-function quick(){if(!window.Peer)return fail();leave();audio();status("Looking for a rival…");
- const h=peer=new Peer(LOBBY);h.on("open",()=>status("Waiting for a rival. Have a friend press Quick match."));
- h.on("connection",c=>{if(con)return c.close();wire(c,true);h.disconnect()});
- h.on("error",e=>{if(h!==peer)return;if(e.type!="unavailable-id")return fail();h.destroy();const j=peer=new Peer();j.on("open",()=>wire(j.connect(LOBBY,{reliable:true}),false));j.on("error",()=>j===peer&&fail())})}
-function rival(now,brake){if(!race||state=="menu"){if(ghost)ghost.visible=false;return}
- if(con&&con.open&&now-sent>60){sent=now;con.send({s:G.s,x:G.x,h:G.h,a:G.a,k:brake,c:store.ch||0,b:store.bd||0})}
- if(!other)return;if(!ghost){ghost=P.clone();ghost.traverse(m=>{if(m.userData.role)m.material=m.material.clone()});paint(ghost,other.c,other.b);mk(ghost,CONE,0x19e0ff,0,2.5,0,.18,.4,.18).rotation.z=PI;S.add(ghost)}
- const to=V(other.x,cy(other.s)+other.h,-other.s);ghost.position.distanceTo(to)>8?ghost.position.copy(to):ghost.position.lerp(to,.25);
- ghost.rotation.y=-other.a+(other.k?1.15:0);ghost.visible=true;const d=other.s-G.s;$("v").innerHTML+=`<br>Rival ${abs(d)|0} m ${d>0?"ahead":"behind"}`}
-function end(win){if(race){const time=G.t;con&&con.send({win:time});leave(true);return menu("You win",`Finished in ${time.toFixed(1)} s.`)}bank();let extra="";
- if(win&&mode==0){store.u=max(store.u,min(L.length,lv+2));G.score+=G.lives*1000}
- if(win&&(mode==0||mode==2)){const k="t"+lv;if(!store[k]||G.t<store[k])store[k]=G.t;extra=` Time ${G.t.toFixed(1)} s, best ${store[k].toFixed(1)} s.`}
- store[key()]=max(store[key()]||0,G.score|0);save();
- menu(win?"Finished":"Run over",win?`All 3 laps done.${extra}`:"You ran out of lives before the finish.");
- if(win&&mode==0&&lv<L.length-1){lv++;clear();got=new Set;stream(0);menu("Finished",`${extra} ${L[lv].n} is unlocked.`)}}
-function bank(){if(G.pend){G.score+=G.pend*G.combo;say(`Landed +${G.pend*G.combo|0}`)}G.pend=0;G.combo=0}
-function crash(){if(G.safe>0||G.crash>0)return;G.crash=1.8;G.pend=G.combo=0;G.trick=null;tone(160,.4,"sawtooth",.3,30);say("Bail!")}
-function respawn(){if(mode<2&&--G.lives<=0)return end(false);if(mode!=3){G.s=G.cp;clear()}G.x=cx(G.s);G.v=6;G.a=road(G.s);G.h=G.vy=0;G.safe=2.5;body.rotation.set(0,0,0);body.position.set(0,0,0);stream(G.s)}
-function jump(v){G.vy=v;G.h=max(G.h,.02);tone(220,.18,"square",.1,520)}
-function trick(k){if(G.h<=.3||G.trick)return;G.trick={k,p:0};if(!G.hl){G.hl=true;G.ht=0}G.combo++;G.pend+=k=="Digit1"?250:350;tone(k=="Digit1"?660:880,.2,"square",.1,1320);say(`${k=="Digit1"?"Kickflip":"360 spin"} ×${G.combo}`)}
-function pause(){if(state=="ride"){state="pause";$("bp").textContent="Resume";roll.gain.value=wind.gain.value=0}else if(state=="pause"){state="ride";$("bp").textContent="Pause"}}
-function press(k){if(state=="menu")return;if(k=="KeyR"){if(state=="ride")G.stand=!G.stand;return}if(k=="KeyP"||k=="Escape")return pause();if(state!="ride"||G.count>0||G.crash>0)return;if(k=="Space"&&G.h<=0)jump(6);if(k=="Digit1"||k=="Digit2")trick(k)}
-const alias={ArrowUp:"KeyW",ArrowDown:"KeyS",ArrowLeft:"KeyA",ArrowRight:"KeyD",ShiftRight:"ShiftLeft",Numpad1:"Digit1",Numpad2:"Digit2"};
-onkeydown=e=>{const k=alias[e.code]||e.code;if(state!="menu"&&(k=="Space"||e.code.startsWith("Arrow")))e.preventDefault();keys[k]=1;e.repeat||press(k)};
-onkeyup=e=>keys[alias[e.code]||e.code]=0;onblur=()=>{keys={};state=="ride"&&pause()};
-document.querySelectorAll("#pad button").forEach(b=>{const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();keys[k]=1;press(k)};b.onpointerup=b.onpointercancel=b.onpointerleave=()=>keys[k]=0});
-$("bp").onclick=e=>{e.target.blur();pause()};$("br").onclick=e=>{e.target.blur();if(G){leave();start()}};
-$("bm").onclick=e=>{audio();muted=!muted;master.gain.value=muted?0:1;e.target.textContent=muted?"Sound off":"Sound on";e.target.blur()};
-const TUT=["Hold W or Push to tuck and gain speed","Steer with A and D through the bends","Press Space to jump","In the air, press 1 for a flip or 2 for a spin for a trick","Hold Shift while turning to drift","Hold S to slide and slow down","Finish all 3 laps at the white gate"];
+      // game
+      let note = "",
+        noteT = 0;
+      const say = (t, d = 1.6) => {
+        note = t;
+        noteT = d;
+      };
+      function start() {
+        audio();
+        clear();
+        got = new Set();
+        stream(0);
+        G = {
+          s: 0,
+          x: 0,
+          v: 5,
+          a: 0,
+          h: 0,
+          vy: 0,
+          score: 0,
+          coins: 0,
+          lives: 3,
+          cp: 0,
+          t: 0,
+          count: 3.2,
+          crash: 0,
+          trick: null,
+          spin: 0,
+          combo: 0,
+          pend: 0,
+          drift: 0,
+          safe: 0,
+          lean: 0,
+          tut: 0,
+        };
+        G.lap = 1;
+        state = "ride";
+        $("menu").style.display = "none";
+        $("bp").textContent = "Pause";
+        C.position.set(0, 3, 6);
+        noteT = 0;
+      }
+      function menu(title = "Summit Line", sub = "") {
+        state = "menu";
+        const m = $("menu");
+        m.style.display = "flex";
+        m.innerHTML = `<h1>${title}</h1><p>${sub || "Finish all 3 laps to win. W push, S slide brake, A/D steer, Space jump, R stand, Shift drift, 1/2 tricks in the air, P pause."}</p><div class="row">${MODES.map((n, i) => `<button data-m="${i}" class="${i == mode ? "on" : ""}">${n}</button>`).join("")}</div><div class="row">${L.map((l, i) => `<button data-l="${i}" class="${i == lv ? "on" : ""}" ${mode == 0 && i >= store.u && i < 5 ? "disabled" : ""}>${l.n}</button>`).join("")}</div><div class="row"><button class="go" id="go">Start ride</button><button id="mp">Multiplayer</button></div><p id="net"></p>`;
+        m.querySelectorAll("button").forEach(
+          (b) =>
+            (b.onclick = () => {
+              if (b.id == "mp") return picker();
+              if (b.id == "go") {
+                leave();
+                return start();
+              }
+              leave();
+              if (b.dataset.m) mode = +b.dataset.m;
+              else lv = +b.dataset.l;
+              if (mode == 0) lv = min(lv, store.u - 1);
+              clear();
+              got = new Set();
+              stream(0);
+              menu(title, sub);
+            }),
+        );
+      }
+      const key = () => mode + "-" + lv;
+      // live two-player race over WebRTC (PeerJS public server)
+      let peer = null,
+        con = null,
+        race = false,
+        other = null,
+        ghost = null,
+        sent = 0;
+      const LOBBY = "summitline-lacson-lobby-v1";
+      const status = (m) => {
+        const e = $("net");
+        if (e) e.textContent = m;
+      };
+      function leave(later) {
+        const c = con,
+          p = peer;
+        con = peer = other = null;
+        race = false;
+        if (ghost) {
+          S.remove(ghost);
+          ghost = null;
+        }
+        const off = () => {
+          c && c.close();
+          p && p.destroy();
+        };
+        later ? setTimeout(off, 1500) : off();
+      }
+      function picker() {
+        const m = $("menu"),
+          row = (list, key, cur, part) =>
+            `<div class="row">${list.map((o, i) => `<button data-${key}="${i}" class="${i == cur ? "on" : ""}"><span style="color:#${o[part].toString(16).padStart(6, "0")};text-shadow:0 0 2px #000">●</span> ${o.n}</button>`).join("")}</div>`;
+        paint(P, store.ch || 0, store.bd || 0);
+        m.innerHTML = `<h1>Multiplayer</h1><p>Choose your skater</p>${row(LOOKS, "c", store.ch || 0, "top")}<p>Choose your skateboard</p>${row(BOARDS, "b", store.bd || 0, "deck")}<div class="row"><button class="go" id="find">Find a rival</button><button id="back">Back</button></div><p id="net"></p>`;
+        m.querySelectorAll("button").forEach(
+          (b) =>
+            (b.onclick = () => {
+              if (b.id == "find") return quick();
+              leave();
+              if (b.id == "back") return menu();
+              if (b.dataset.c) store.ch = +b.dataset.c;
+              else store.bd = +b.dataset.b;
+              save();
+              picker();
+            }),
+        );
+      }
+      function fail() {
+        leave();
+        status(
+          "Live race could not connect. Try it from your GitHub Pages link.",
+        );
+      }
+      function begin() {
+        mode = 2;
+        lv = 5;
+        start();
+        race = true;
+        other = null;
+      }
+      function wire(c, host) {
+        con = c;
+        c.on("open", () => {
+          if (host) {
+            c.send({ go: 1 });
+            begin();
+          }
+        });
+        c.on("data", (d) => {
+          if (c !== con) return;
+          if (d.go) begin();
+          else if (d.win != null) {
+            leave(true);
+            menu("You lose", `Your rival finished in ${d.win.toFixed(1)} s.`);
+          } else other = d;
+        });
+        c.on("close", () => {
+          if (c === con) {
+            say("Rival left the race", 3);
+            status("Rival left.");
+            leave();
+          }
+        });
+      }
+      function quick() {
+        if (!window.Peer) return fail();
+        leave();
+        audio();
+        status("Looking for a rival…");
+        const h = (peer = new Peer(LOBBY));
+        h.on("open", () =>
+          status("Waiting for a rival. Have a friend press Quick match."),
+        );
+        h.on("connection", (c) => {
+          if (con) return c.close();
+          wire(c, true);
+          h.disconnect();
+        });
+        h.on("error", (e) => {
+          if (h !== peer) return;
+          if (e.type != "unavailable-id") return fail();
+          h.destroy();
+          const j = (peer = new Peer());
+          j.on("open", () => wire(j.connect(LOBBY, { reliable: true }), false));
+          j.on("error", () => j === peer && fail());
+        });
+      }
+      function rival(now, brake) {
+        if (!race || state == "menu") {
+          if (ghost) ghost.visible = false;
+          return;
+        }
+        if (con && con.open && now - sent > 60) {
+          sent = now;
+          con.send({
+            s: G.s,
+            x: G.x,
+            h: G.h,
+            a: G.a,
+            k: brake,
+            c: store.ch || 0,
+            b: store.bd || 0,
+          });
+        }
+        if (!other) return;
+        if (!ghost) {
+          ghost = P.clone();
+          ghost.traverse((m) => {
+            if (m.userData.role) m.material = m.material.clone();
+          });
+          paint(ghost, other.c, other.b);
+          mk(ghost, CONE, 0x19e0ff, 0, 2.5, 0, 0.18, 0.4, 0.18).rotation.z = PI;
+          S.add(ghost);
+        }
+        const to = V(other.x, cy(other.s) + other.h, -other.s);
+        ghost.position.distanceTo(to) > 8
+          ? ghost.position.copy(to)
+          : ghost.position.lerp(to, 0.25);
+        ghost.rotation.y = -other.a + (other.k ? 1.15 : 0);
+        ghost.visible = true;
+        const d = other.s - G.s;
+        $("v").innerHTML +=
+          `<br>Rival ${abs(d) | 0} m ${d > 0 ? "ahead" : "behind"}`;
+      }
+      function end(win) {
+        if (race) {
+          const time = G.t;
+          con && con.send({ win: time });
+          leave(true);
+          return menu("You win", `Finished in ${time.toFixed(1)} s.`);
+        }
+        bank();
+        let extra = "";
+        if (win && mode == 0) {
+          store.u = max(store.u, min(L.length, lv + 2));
+          G.score += G.lives * 1000;
+        }
+        if (win && (mode == 0 || mode == 2)) {
+          const k = "t" + lv;
+          if (!store[k] || G.t < store[k]) store[k] = G.t;
+          extra = ` Time ${G.t.toFixed(1)} s, best ${store[k].toFixed(1)} s.`;
+        }
+        store[key()] = max(store[key()] || 0, G.score | 0);
+        save();
+        menu(
+          win ? "Finished" : "Run over",
+          win
+            ? `All 3 laps done.${extra}`
+            : "You ran out of lives before the finish.",
+        );
+        if (win && mode == 0 && lv < L.length - 1) {
+          lv++;
+          clear();
+          got = new Set();
+          stream(0);
+          menu("Finished", `${extra} ${L[lv].n} is unlocked.`);
+        }
+      }
+      function bank() {
+        if (G.pend) {
+          G.score += G.pend * G.combo;
+          say(`Landed +${(G.pend * G.combo) | 0}`);
+        }
+        G.pend = 0;
+        G.combo = 0;
+      }
+      function crash() {
+        if (G.safe > 0 || G.crash > 0) return;
+        G.crash = 1.8;
+        G.pend = G.combo = 0;
+        G.trick = null;
+        tone(160, 0.4, "sawtooth", 0.3, 30);
+        say("Bail!");
+      }
+      function respawn() {
+        if (mode < 2 && --G.lives <= 0) return end(false);
+        if (mode != 3) {
+          G.s = G.cp;
+          clear();
+        }
+        G.x = cx(G.s);
+        G.v = 6;
+        G.a = road(G.s);
+        G.h = G.vy = 0;
+        G.safe = 2.5;
+        body.rotation.set(0, 0, 0);
+        body.position.set(0, 0, 0);
+        stream(G.s);
+      }
+      function jump(v) {
+        G.vy = v;
+        G.h = max(G.h, 0.02);
+        tone(220, 0.18, "square", 0.1, 520);
+      }
+      function trick(k) {
+        if (G.h <= 0.3 || G.trick) return;
+        G.trick = { k, p: 0 };
+        if (!G.hl) {
+          G.hl = true;
+          G.ht = 0;
+        }
+        G.combo++;
+        G.pend += k == "Digit1" ? 250 : 350;
+        tone(k == "Digit1" ? 660 : 880, 0.2, "square", 0.1, 1320);
+        say(`${k == "Digit1" ? "Kickflip" : "360 spin"} ×${G.combo}`);
+      }
+      function pause() {
+        if (state == "ride") {
+          state = "pause";
+          $("bp").textContent = "Resume";
+          roll.gain.value = wind.gain.value = 0;
+        } else if (state == "pause") {
+          state = "ride";
+          $("bp").textContent = "Pause";
+        }
+      }
+      function press(k) {
+        if (state == "menu") return;
+        if (k == "KeyR") {
+          if (state == "ride") G.stand = !G.stand;
+          return;
+        }
+        if (k == "KeyP" || k == "Escape") return pause();
+        if (state != "ride" || G.count > 0 || G.crash > 0) return;
+        if (k == "Space" && G.h <= 0) jump(6);
+        if (k == "Digit1" || k == "Digit2") trick(k);
+      }
+      const alias = {
+        ArrowUp: "KeyW",
+        ArrowDown: "KeyS",
+        ArrowLeft: "KeyA",
+        ArrowRight: "KeyD",
+        ShiftRight: "ShiftLeft",
+        Numpad1: "Digit1",
+        Numpad2: "Digit2",
+      };
+      onkeydown = (e) => {
+        const k = alias[e.code] || e.code;
+        if (state != "menu" && (k == "Space" || e.code.startsWith("Arrow")))
+          e.preventDefault();
+        keys[k] = 1;
+        e.repeat || press(k);
+      };
+      onkeyup = (e) => (keys[alias[e.code] || e.code] = 0);
+      onblur = () => {
+        keys = {};
+        state == "ride" && pause();
+      };
+      document.querySelectorAll("#pad button").forEach((b) => {
+        const k = b.dataset.k;
+        b.onpointerdown = (e) => {
+          e.preventDefault();
+          keys[k] = 1;
+          press(k);
+        };
+        b.onpointerup =
+          b.onpointercancel =
+          b.onpointerleave =
+            () => (keys[k] = 0);
+      });
+      $("bp").onclick = (e) => {
+        e.target.blur();
+        pause();
+      };
+      $("br").onclick = (e) => {
+        e.target.blur();
+        if (G) {
+          leave();
+          start();
+        }
+      };
+      $("bm").onclick = (e) => {
+        audio();
+        muted = !muted;
+        master.gain.value = muted ? 0 : 1;
+        e.target.textContent = muted ? "Sound off" : "Sound on";
+        e.target.blur();
+      };
+      const TUT = [
+        "Hold W or Push to tuck and gain speed",
+        "Steer with A and D through the bends",
+        "Press Space to jump",
+        "In the air, press 1 for a flip or 2 for a spin for a trick",
+        "Hold Shift while turning to drift",
+        "Hold S to slide and slow down",
+        "Finish all 3 laps at the white gate",
+      ];
 
-function update(dt){
- const l=L[lv];
- if(G.count>0){const b=Math.ceil(G.count);G.count-=dt;if(Math.ceil(G.count)!=b)tone(G.count<=0?880:440,.2);return}
- G.t+=dt;G.safe-=dt;
- if(G.crash>0){G.crash-=dt;G.s+=G.v*dt;G.v*=.94;G.h=max(0,G.h-5*dt);body.rotation.x-=dt*7*max(0,G.crash-.9);body.position.y=.2;if(G.crash<=0)respawn();return}
- const steer=(keys.KeyD||0)-(keys.KeyA||0),air=G.h>0,drift=!air&&keys.ShiftLeft&&steer,rd=road(G.s);
- let acc=9.81*l.sl+(keys.KeyW?1.8:0)-(keys.KeyW?.0017:.0028)*G.v*G.v;
- if(keys.KeyS&&!air)acc-=9;if(drift)acc-=2.5;
- G.v=max(keys.KeyS?(mode==3?0:2):4,G.v+acc*dt);if(keys.KeyS&&!air&&G.v>5&&Math.random()<.25)tone(300+Math.random()*200,.07,"sawtooth",.05);
- G.a+=steer*max(.7,1.7-G.v*.022)*(drift?1.7:air?.5:1)*dt;
- if(!steer&&!air)G.a+=(rd-G.a)*min(1,dt*(mode==3?4:1.3));
- G.a=max(rd-1,min(rd+1,G.a));
- G.s+=G.v*cos(G.a)*dt;G.x+=G.v*sin(G.a)*dt;
- if(air){G.vy-=14*dt;G.h+=G.vy*dt;
-  if(G.trick){G.trick.p+=dt*2.3;if(G.trick.p>=1)G.trick=null}
-  if(G.h<=0){G.h=0;tone(90,.15,"triangle",.3,40);if(G.trick)crash();else bank()}}
- if(drift){G.drift+=dt;G.score+=G.v*dt*4;if(Math.random()<.2)tone(1500+Math.random()*500,.05,"sawtooth",.03)}
- let off=G.x-cx(G.s);
- if(abs(off)>6.7){G.x=cx(G.s)+Math.sign(off)*6.7;if(G.v>24&&mode!=3&&abs(G.a-road(G.s))>.3)crash();else{G.a=road(G.s)-Math.sign(off)*.08;G.v*=.93;tone(120,.08,"sawtooth",.08)}off=G.x-cx(G.s)}
- G.score+=G.v*dt*(keys.KeyW?2:1);
- stream(G.s);
- for(const n in chunks)for(const o of chunks[n].it){
-  if(o.car){o.s+=o.car*dt;place(o)}
-  const ds=abs(o.s-G.s),dx=abs(o.off-off);
-  if(o.t=="coin"){o.m.rotation.z+=dt*4;if(o.m.visible&&ds<1.2&&dx<1&&G.h<1.6){o.m.visible=false;got.add(o.id);G.coins++;G.score+=100;tone(988,.12,"sine",.15,1480)}}
-  else if(o.t=="ramp"){if(ds<1.5&&dx<1.8&&G.h<=0){jump(5+G.v*.14);say("Big air!")}}
-  else if(ds<o.d&&dx<o.w&&G.h<o.h)crash();
-  else if(!o.near&&ds<o.d&&dx<o.w+1){o.near=1;G.score+=150;say("Near miss +150")}}
- const cp=(G.s/400|0)*400;if(cp>G.cp){G.cp=cp;say("Checkpoint");tone(523,.3,"sine",.2,1046)}
- const lap=min(3,1+(G.s*3/l.len|0));if(mode!=1&&mode!=3&&lap>G.lap){G.lap=lap;say(lap==3?"Final lap!":"Lap 2",2.5);tone(660,.4,"square",.15,1320)}
- if(lv==0&&mode==0){const need=[keys.KeyW,steer,G.h>0,G.trick,drift,keys.KeyS][G.tut];if(need)G.tut++}
- if(mode!=1&&G.s>=l.len){if(mode==3){G.s=G.x=G.cp=0;G.a=0;got=new Set;clear();stream(0);say("Back to the top")}else end(true)}
-}
-let last=performance.now(),crouch=.4,yaw=PI/2,slide=0;
-function frame(now){requestAnimationFrame(frame);const dt=min(.033,(now-last)/1000);last=now;
- if(state=="ride")update(G&&G.hl?dt*.45:dt);
- if(G&&(G.h<=0||G.crash>0))G.hl=false;
- const g=G||{s:0,x:0,v:0,a:0,h:0},y=cy(g.s),steer=state=="ride"?(keys.KeyD||0)-(keys.KeyA||0):0,drift=keys.ShiftLeft&&steer&&!g.h;
- slide+=((state=="ride"&&keys.KeyS&&G&&!G.h&&G.count<=0&&G.crash<=0?1.15:0)-slide)*min(1,dt*9);
- P.position.set(g.x,y+g.h,-g.s);P.rotation.set(0,-g.a-(drift?steer*.7:0)+slide,0);
- if(G){G.lean+=(steer*(drift?.5:.3)*min(1,g.v/15)-G.lean)*min(1,dt*7)}const lean=G?G.lean:0;
- board.rotation.set(0,0,-lean);
- if(!(G&&G.crash>0)){yaw+=((g.h>0||keys.KeyS||(G&&G.stand&&!keys.KeyW)?0:PI/2)-yaw)*min(1,dt*9);body.rotation.order="ZYX";body.rotation.set(0,yaw,-lean)}
- const tr=G&&G.trick;if(tr){tr.k=="Digit1"?board.rotation.z=tr.p*PI*2:(board.rotation.y=body.rotation.y=tr.p*PI*2)}
- const brake=state=="ride"&&keys.KeyS&&!g.h&&!(G&&(G.crash>0||G.count>0));const stand=!!(G&&G.stand)&&!brake&&!keys.KeyW&&!g.h,w=yaw/(PI/2),c=brake?1:g.h>0?1:stand?.45:keys.KeyW||drift?1.2:1.05+sin(now/300)*.02;
- crouch+=(c-crouch)*min(1,dt*10);hips.position.set(-.045*(1-w),.238+min(.8,.84*cos(crouch)),0);P.updateMatrixWorld(true);
- const base=tr&&tr.k=="Digit1"?P:board;
- legs.forEach((q,i)=>{const s=i?1:-1,d=hips.worldToLocal(base.localToWorld(V(s*.08*w,.238,s*(.27-.13*w)))).sub(q.h.position),n=max(.2,min(.839,d.length())),bend=PI-Math.acos(max(-1,min(1,1-n*n/.3528)));
-  q.k.rotation.z=-bend;q.h.quaternion.setFromUnitVectors(V(-sin(bend),-1-cos(bend),0).normalize(),d.normalize());q.f.quaternion.copy(q.h.quaternion).multiply(q.k.quaternion).invert()});
- head.rotation.set(0,brake?.42:1.3*(1-w),(stand?.12:.95)*w);torso.rotation.x+=((brake?-.45:0)-torso.rotation.x)*min(1,dt*12);
- const k=min(1,dt*12);torso.rotation.z+=((brake?-.5:stand?-.12:w>.5?-1.15:-c*.55)-torso.rotation.z)*k;const reach=!brake&&w>.5&&!stand;if(reach)P.updateMatrixWorld(true);arms.forEach((a,i)=>{let bend=.55;
- if(reach){const d=torso.worldToLocal(P.localToWorld(V((i?1:-1)*(brake?.45:.36),brake?.05:.28,brake?-.35:-.3))).sub(a.position),n=max(.1,min(.619,d.length()));bend=PI-Math.acos(max(-1,min(1,(.09+.1024-n*n)/.192)));
-  a.quaternion.slerp(new T.Quaternion().setFromUnitVectors(V(sin(bend)*.32,-.3-cos(bend)*.32,0).normalize(),d.normalize()),k)}
- else{a.rotation.x+=((brake?(i?-2.2:1.5):(i?-1:1)*(stand?.55:keys.KeyW&&!g.h?.25:.8+sin(now/220+i*2)*.1+lean))-a.rotation.x)*k;a.rotation.y-=a.rotation.y*k;a.rotation.z-=a.rotation.z*k}
- a.userData.e.rotation.z+=(bend-a.userData.e.rotation.z)*k});
- fire.forEach((m,i)=>{const t=(now/220+i/18)%1,k=1+i%3*.3;m.visible=brake&&g.v>3;m.position.set(-.12-t*k,.03+sin(t*PI)*(i%4)*.09,(i%2?.4:-.4)+.45*t*k+(i*5%7-3)*.025)});
- sparks.forEach((m,i)=>{m.visible=brake&&g.v>3;const t=(now/450+i/16)%1;m.position.set(-.9*t,.04+.2*t,(i%2?.4:-.4)+.4*t+((i*7%5)-2)*.025);m.scale.setScalar(.025+.07*t);m.material.opacity=.45*(1-t)});
- wheels.forEach(w=>w.rotation.x+=g.v*dt*8);
- P.visible=!(G&&G.safe>0&&G.crash<=0&&(now/100&1));
- const h=road(g.s)*.5+g.a*.5,d=3.6+g.v*.015,sh=g.v>24?(g.v-24)*.004:0;
- C.position.lerp(V(g.x-sin(h)*d,y+2.4+g.h*.6,-g.s+cos(h)*d),min(1,dt*15));
- C.position.x+=(Math.random()-.5)*sh;C.position.y+=(Math.random()-.5)*sh;
- C.lookAt(g.x+sin(h)*5,y+.9+g.h*.7,-g.s-cos(h)*5);C.rotateZ(lean*.18);
- C.fov+=(62+g.v*.65-C.fov)*min(1,dt*3);C.updateProjectionMatrix();
- const dark=tunnel(g.s),sky=L[lv].sky;S.background=(S.background||new T.Color).set(sky);S.fog=S.fog||new T.Fog(sky,60,330);S.fog.color.set(sky);
- dome.position.copy(C.position);skyMat.uniforms.h.value.set(sky);hemi.intensity=dark?.45:lv==4?.55:.75;sun.intensity=dark?.2:.9;sun.position.set(g.x+18,y+30,-g.s+8);sun.target.position.set(g.x,y,-g.s-8);
- if(A){const on=state=="ride";roll.gain.value=on&&!g.h?min(.35,g.v*.01):0;wind.gain.value=on?min(.3,g.v*g.v*.00015):0}
- noteT-=dt;const show=state!="menu";for(const i of["l","r","v","top","pad"])$(i).style.visibility=show?"":"hidden";
- if(show){
-  $("l").innerHTML=mode==1?`Score<br><b>${G.score|0}</b><br>Best ${store[key()]||0}`:mode==3?`<b>Free ride</b>`:`Lap<br><b>${G.lap} / 3</b><br>${G.t.toFixed(1)} s<br>Best ${store["t"+lv]?store["t"+lv].toFixed(1)+" s":"none"}`;
-  $("r").innerHTML=mode==1?`Distance<br><b>${g.s|0} m</b><br>Lives ${G.lives}`:`To finish<br><b>${max(0,L[lv].len-g.s)|0} m</b><br>${mode==0?"Lives "+G.lives:mode==2?"Time trial":"Free ride"}`;
-  $("v").innerHTML=`<b>${g.v*3.6|0}</b> km/h${G.combo?`<br>Combo ×${G.combo}, ${G.pend} pts`:""}`}
- $("msg").textContent=!show?"":state=="pause"?"Paused":G.count>0?Math.ceil(G.count):noteT>0?note:lv==0&&mode==0?TUT[G.tut]:"";
-  const hl=state!="menu"&&G&&G.hl;$("hl").style.display=hl?"block":"none";
- if(hl){if(state=="ride")G.ht+=dt;const o=.3+G.ht*1.3,f=sin(o)*3.6,q=cos(o)*3.6,ty=y+g.h+.7;
-  C.position.set(g.x+cos(h)*q+sin(h)*f,ty+.3,-g.s+sin(h)*q-cos(h)*f);C.lookAt(g.x,ty,-g.s);C.fov=55;C.updateProjectionMatrix();dome.position.copy(C.position)}
- if(G)rival(now,!!(keys.KeyS&&!G.h));R.render(S,C)}
-stream(0);menu();requestAnimationFrame(frame);
-</script></body></html>
+      function update(dt) {
+        const l = L[lv];
+        if (G.count > 0) {
+          const b = Math.ceil(G.count);
+          G.count -= dt;
+          if (Math.ceil(G.count) != b) tone(G.count <= 0 ? 880 : 440, 0.2);
+          return;
+        }
+        G.t += dt;
+        G.safe -= dt;
+        if (G.crash > 0) {
+          G.crash -= dt;
+          G.s += G.v * dt;
+          G.v *= 0.94;
+          G.h = max(0, G.h - 5 * dt);
+          body.rotation.x -= dt * 7 * max(0, G.crash - 0.9);
+          body.position.y = 0.2;
+          if (G.crash <= 0) respawn();
+          return;
+        }
+        const steer = (keys.KeyD || 0) - (keys.KeyA || 0),
+          air = G.h > 0,
+          drift = !air && keys.ShiftLeft && steer,
+          rd = road(G.s);
+        let acc =
+          9.81 * l.sl +
+          (keys.KeyW ? 1.8 : 0) -
+          (keys.KeyW ? 0.0017 : 0.0028) * G.v * G.v;
+        if (keys.KeyS && !air) acc -= 9;
+        if (drift) acc -= 2.5;
+        G.v = max(keys.KeyS ? (mode == 3 ? 0 : 2) : 4, G.v + acc * dt);
+        if (keys.KeyS && !air && G.v > 5 && Math.random() < 0.25)
+          tone(300 + Math.random() * 200, 0.07, "sawtooth", 0.05);
+        G.a +=
+          steer *
+          max(0.7, 1.7 - G.v * 0.022) *
+          (drift ? 1.7 : air ? 0.5 : 1) *
+          dt;
+        if (!steer && !air)
+          G.a += (rd - G.a) * min(1, dt * (mode == 3 ? 4 : 1.3));
+        G.a = max(rd - 1, min(rd + 1, G.a));
+        G.s += G.v * cos(G.a) * dt;
+        G.x += G.v * sin(G.a) * dt;
+        if (air) {
+          G.vy -= 14 * dt;
+          G.h += G.vy * dt;
+          if (G.trick) {
+            G.trick.p += dt * 2.3;
+            if (G.trick.p >= 1) G.trick = null;
+          }
+          if (G.h <= 0) {
+            G.h = 0;
+            tone(90, 0.15, "triangle", 0.3, 40);
+            if (G.trick) crash();
+            else bank();
+          }
+        }
+        if (drift) {
+          G.drift += dt;
+          G.score += G.v * dt * 4;
+          if (Math.random() < 0.2)
+            tone(1500 + Math.random() * 500, 0.05, "sawtooth", 0.03);
+        }
+        let off = G.x - cx(G.s);
+        if (abs(off) > 6.7) {
+          G.x = cx(G.s) + Math.sign(off) * 6.7;
+          if (G.v > 24 && mode != 3 && abs(G.a - road(G.s)) > 0.3) crash();
+          else {
+            G.a = road(G.s) - Math.sign(off) * 0.08;
+            G.v *= 0.93;
+            tone(120, 0.08, "sawtooth", 0.08);
+          }
+          off = G.x - cx(G.s);
+        }
+        G.score += G.v * dt * (keys.KeyW ? 2 : 1);
+        stream(G.s);
+        for (const n in chunks)
+          for (const o of chunks[n].it) {
+            if (o.car) {
+              o.s += o.car * dt;
+              place(o);
+            }
+            const ds = abs(o.s - G.s),
+              dx = abs(o.off - off);
+            if (o.t == "coin") {
+              o.m.rotation.z += dt * 4;
+              if (o.m.visible && ds < 1.2 && dx < 1 && G.h < 1.6) {
+                o.m.visible = false;
+                got.add(o.id);
+                G.coins++;
+                G.score += 100;
+                tone(988, 0.12, "sine", 0.15, 1480);
+              }
+            } else if (o.t == "ramp") {
+              if (ds < 1.5 && dx < 1.8 && G.h <= 0) {
+                jump(5 + G.v * 0.14);
+                say("Big air!");
+              }
+            } else if (ds < o.d && dx < o.w && G.h < o.h) crash();
+            else if (!o.near && ds < o.d && dx < o.w + 1) {
+              o.near = 1;
+              G.score += 150;
+              say("Near miss +150");
+            }
+          }
+        const cp = ((G.s / 400) | 0) * 400;
+        if (cp > G.cp) {
+          G.cp = cp;
+          say("Checkpoint");
+          tone(523, 0.3, "sine", 0.2, 1046);
+        }
+        const lap = min(3, 1 + (((G.s * 3) / l.len) | 0));
+        if (mode != 1 && mode != 3 && lap > G.lap) {
+          G.lap = lap;
+          say(lap == 3 ? "Final lap!" : "Lap 2", 2.5);
+          tone(660, 0.4, "square", 0.15, 1320);
+        }
+        if (lv == 0 && mode == 0) {
+          const need = [keys.KeyW, steer, G.h > 0, G.trick, drift, keys.KeyS][
+            G.tut
+          ];
+          if (need) G.tut++;
+        }
+        if (mode != 1 && G.s >= l.len) {
+          if (mode == 3) {
+            G.s = G.x = G.cp = 0;
+            G.a = 0;
+            got = new Set();
+            clear();
+            stream(0);
+            say("Back to the top");
+          } else end(true);
+        }
+      }
+      let last = performance.now(),
+        crouch = 0.4,
+        yaw = PI / 2,
+        slide = 0;
+      function frame(now) {
+        requestAnimationFrame(frame);
+        const dt = min(0.033, (now - last) / 1000);
+        last = now;
+        if (state == "ride") update(G && G.hl ? dt * 0.45 : dt);
+        if (G && (G.h <= 0 || G.crash > 0)) G.hl = false;
+        const g = G || { s: 0, x: 0, v: 0, a: 0, h: 0 },
+          y = cy(g.s),
+          steer = state == "ride" ? (keys.KeyD || 0) - (keys.KeyA || 0) : 0,
+          drift = keys.ShiftLeft && steer && !g.h;
+        slide +=
+          ((state == "ride" &&
+          keys.KeyS &&
+          G &&
+          !G.h &&
+          G.count <= 0 &&
+          G.crash <= 0
+            ? 1.15
+            : 0) -
+            slide) *
+          min(1, dt * 9);
+        P.position.set(g.x, y + g.h, -g.s);
+        P.rotation.set(0, -g.a - (drift ? steer * 0.7 : 0) + slide, 0);
+        if (G) {
+          G.lean +=
+            (steer * (drift ? 0.5 : 0.3) * min(1, g.v / 15) - G.lean) *
+            min(1, dt * 7);
+        }
+        const lean = G ? G.lean : 0;
+        board.rotation.set(0, 0, -lean);
+        if (!(G && G.crash > 0)) {
+          yaw +=
+            ((g.h > 0 || keys.KeyS || (G && G.stand && !keys.KeyW)
+              ? 0
+              : PI / 2) -
+              yaw) *
+            min(1, dt * 9);
+          body.rotation.order = "ZYX";
+          body.rotation.set(0, yaw, -lean);
+        }
+        const tr = G && G.trick;
+        if (tr) {
+          tr.k == "Digit1"
+            ? (board.rotation.z = tr.p * PI * 2)
+            : (board.rotation.y = body.rotation.y = tr.p * PI * 2);
+        }
+        const brake =
+          state == "ride" &&
+          keys.KeyS &&
+          !g.h &&
+          !(G && (G.crash > 0 || G.count > 0));
+        const stand = !!(G && G.stand) && !brake && !keys.KeyW && !g.h,
+          w = yaw / (PI / 2),
+          c = brake
+            ? 1
+            : g.h > 0
+              ? 1
+              : stand
+                ? 0.45
+                : keys.KeyW || drift
+                  ? 1.2
+                  : 1.05 + sin(now / 300) * 0.02;
+        crouch += (c - crouch) * min(1, dt * 10);
+        hips.position.set(
+          -0.045 * (1 - w),
+          0.238 + min(0.8, 0.84 * cos(crouch)),
+          0,
+        );
+        P.updateMatrixWorld(true);
+        const base = tr && tr.k == "Digit1" ? P : board;
+        legs.forEach((q, i) => {
+          const s = i ? 1 : -1,
+            d = hips
+              .worldToLocal(
+                base.localToWorld(
+                  V(s * 0.08 * w, 0.238, s * (0.27 - 0.13 * w)),
+                ),
+              )
+              .sub(q.h.position),
+            n = max(0.2, min(0.839, d.length())),
+            bend = PI - Math.acos(max(-1, min(1, 1 - (n * n) / 0.3528)));
+          q.k.rotation.z = -bend;
+          q.h.quaternion.setFromUnitVectors(
+            V(-sin(bend), -1 - cos(bend), 0).normalize(),
+            d.normalize(),
+          );
+          q.f.quaternion.copy(q.h.quaternion).multiply(q.k.quaternion).invert();
+        });
+        head.rotation.set(
+          0,
+          brake ? 0.42 : 1.3 * (1 - w),
+          (stand ? 0.12 : 0.95) * w,
+        );
+        torso.rotation.x +=
+          ((brake ? -0.45 : 0) - torso.rotation.x) * min(1, dt * 12);
+        const k = min(1, dt * 12);
+        torso.rotation.z +=
+          ((brake ? -0.5 : stand ? -0.12 : w > 0.5 ? -1.15 : -c * 0.55) -
+            torso.rotation.z) *
+          k;
+        const reach = !brake && w > 0.5 && !stand;
+        if (reach) P.updateMatrixWorld(true);
+        arms.forEach((a, i) => {
+          let bend = 0.55;
+          if (reach) {
+            const d = torso
+                .worldToLocal(
+                  P.localToWorld(
+                    V(
+                      (i ? 1 : -1) * (brake ? 0.45 : 0.36),
+                      brake ? 0.05 : 0.28,
+                      brake ? -0.35 : -0.3,
+                    ),
+                  ),
+                )
+                .sub(a.position),
+              n = max(0.1, min(0.619, d.length()));
+            bend =
+              PI - Math.acos(max(-1, min(1, (0.09 + 0.1024 - n * n) / 0.192)));
+            a.quaternion.slerp(
+              new T.Quaternion().setFromUnitVectors(
+                V(sin(bend) * 0.32, -0.3 - cos(bend) * 0.32, 0).normalize(),
+                d.normalize(),
+              ),
+              k,
+            );
+          } else {
+            a.rotation.x +=
+              ((brake
+                ? i
+                  ? -2.2
+                  : 1.5
+                : (i ? -1 : 1) *
+                  (stand
+                    ? 0.55
+                    : keys.KeyW && !g.h
+                      ? 0.25
+                      : 0.8 + sin(now / 220 + i * 2) * 0.1 + lean)) -
+                a.rotation.x) *
+              k;
+            a.rotation.y -= a.rotation.y * k;
+            a.rotation.z -= a.rotation.z * k;
+          }
+          a.userData.e.rotation.z += (bend - a.userData.e.rotation.z) * k;
+        });
+        fire.forEach((m, i) => {
+          const t = (now / 220 + i / 18) % 1,
+            k = 1 + (i % 3) * 0.3;
+          m.visible = brake && g.v > 3;
+          m.position.set(
+            -0.12 - t * k,
+            0.03 + sin(t * PI) * (i % 4) * 0.09,
+            (i % 2 ? 0.4 : -0.4) + 0.45 * t * k + (((i * 5) % 7) - 3) * 0.025,
+          );
+        });
+        sparks.forEach((m, i) => {
+          m.visible = brake && g.v > 3;
+          const t = (now / 450 + i / 16) % 1;
+          m.position.set(
+            -0.9 * t,
+            0.04 + 0.2 * t,
+            (i % 2 ? 0.4 : -0.4) + 0.4 * t + (((i * 7) % 5) - 2) * 0.025,
+          );
+          m.scale.setScalar(0.025 + 0.07 * t);
+          m.material.opacity = 0.45 * (1 - t);
+        });
+        wheels.forEach((w) => (w.rotation.x += g.v * dt * 8));
+        P.visible = !(G && G.safe > 0 && G.crash <= 0 && (now / 100) & 1);
+        const h = road(g.s) * 0.5 + g.a * 0.5,
+          d = 3.6 + g.v * 0.015,
+          sh = g.v > 24 ? (g.v - 24) * 0.004 : 0;
+        C.position.lerp(
+          V(g.x - sin(h) * d, y + 2.4 + g.h * 0.6, -g.s + cos(h) * d),
+          min(1, dt * 15),
+        );
+        C.position.x += (Math.random() - 0.5) * sh;
+        C.position.y += (Math.random() - 0.5) * sh;
+        C.lookAt(g.x + sin(h) * 5, y + 0.9 + g.h * 0.7, -g.s - cos(h) * 5);
+        C.rotateZ(lean * 0.18);
+        C.fov += (62 + g.v * 0.65 - C.fov) * min(1, dt * 3);
+        C.updateProjectionMatrix();
+        const dark = tunnel(g.s),
+          sky = L[lv].sky;
+        S.background = (S.background || new T.Color()).set(sky);
+        S.fog = S.fog || new T.Fog(sky, 60, 330);
+        S.fog.color.set(sky);
+        dome.position.copy(C.position);
+        skyMat.uniforms.h.value.set(sky);
+        hemi.intensity = dark ? 0.45 : lv == 4 ? 0.55 : 0.75;
+        sun.intensity = dark ? 0.2 : 0.9;
+        sun.position.set(g.x + 18, y + 30, -g.s + 8);
+        sun.target.position.set(g.x, y, -g.s - 8);
+        if (A) {
+          const on = state == "ride";
+          roll.gain.value = on && !g.h ? min(0.35, g.v * 0.01) : 0;
+          wind.gain.value = on ? min(0.3, g.v * g.v * 0.00015) : 0;
+        }
+        noteT -= dt;
+        const show = state != "menu";
+        for (const i of ["l", "r", "v", "top", "pad"])
+          $(i).style.visibility = show ? "" : "hidden";
+        if (show) {
+          $("l").innerHTML =
+            mode == 1
+              ? `Score<br><b>${G.score | 0}</b><br>Best ${store[key()] || 0}`
+              : mode == 3
+                ? `<b>Free ride</b>`
+                : `Lap<br><b>${G.lap} / 3</b><br>${G.t.toFixed(1)} s<br>Best ${store["t" + lv] ? store["t" + lv].toFixed(1) + " s" : "none"}`;
+          $("r").innerHTML =
+            mode == 1
+              ? `Distance<br><b>${g.s | 0} m</b><br>Lives ${G.lives}`
+              : `To finish<br><b>${max(0, L[lv].len - g.s) | 0} m</b><br>${mode == 0 ? "Lives " + G.lives : mode == 2 ? "Time trial" : "Free ride"}`;
+          $("v").innerHTML =
+            `<b>${(g.v * 3.6) | 0}</b> km/h${G.combo ? `<br>Combo ×${G.combo}, ${G.pend} pts` : ""}`;
+        }
+        $("msg").textContent = !show
+          ? ""
+          : state == "pause"
+            ? "Paused"
+            : G.count > 0
+              ? Math.ceil(G.count)
+              : noteT > 0
+                ? note
+                : lv == 0 && mode == 0
+                  ? TUT[G.tut]
+                  : "";
+        const hl = state != "menu" && G && G.hl;
+        $("hl").style.display = hl ? "block" : "none";
+        if (hl) {
+          if (state == "ride") G.ht += dt;
+          const o = 0.3 + G.ht * 1.3,
+            f = sin(o) * 3.6,
+            q = cos(o) * 3.6,
+            ty = y + g.h + 0.7;
+          C.position.set(
+            g.x + cos(h) * q + sin(h) * f,
+            ty + 0.3,
+            -g.s + sin(h) * q - cos(h) * f,
+          );
+          C.lookAt(g.x, ty, -g.s);
+          C.fov = 55;
+          C.updateProjectionMatrix();
+          dome.position.copy(C.position);
+        }
+        if (G) rival(now, !!(keys.KeyS && !G.h));
+        R.render(S, C);
+      }
+      stream(0);
+      menu();
+      requestAnimationFrame(frame);
+    </script>
+  </body>
+</html>
