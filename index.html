@@ -1551,15 +1551,24 @@
         const e = $("net");
         if (e) e.textContent = m;
       };
+      let peers = new Map(),
+        finished = 0;
+      const clean = (n) =>
+        String(n || "")
+          .replace(/[<>&"'`]/g, "")
+          .trim()
+          .slice(0, 12) || "Player";
+      function drop1(id) {
+        const r = peers.get(id);
+        if (r && r.ghost) S.remove(r.ghost);
+        peers.delete(id);
+      }
       function leave(later) {
         const c = con,
           p = peer;
-        con = peer = other = null;
+        con = peer = null;
         race = false;
-        if (ghost) {
-          S.remove(ghost);
-          ghost = null;
-        }
+        for (const id of [...peers.keys()]) drop1(id);
         const off = () => {
           c && c.close();
           p && p.destroy();
@@ -1571,10 +1580,11 @@
           row = (list, key, cur, part) =>
             `<div class="row">${list.map((o, i) => `<button data-${key}="${i}" class="${i == cur ? "on" : ""}"><span style="color:#${o[part].toString(16).padStart(6, "0")};text-shadow:0 0 2px #000">●</span> ${o.n}</button>`).join("")}</div>`;
         paint(P, store.ch || 0, store.bd || 0);
-        m.innerHTML = `<h1>Multiplayer</h1><p>Choose your skater</p>${row(LOOKS, "c", store.ch || 0, "top")}<p>Choose your skateboard</p>${row(BOARDS, "b", store.bd || 0, "deck")}<p>Venue (for the room you create)</p><div class="row">${L.map((l, i) => `<button data-v="${i}" class="${i == (store.venue ?? 5) ? "on" : ""}">${l.n}</button>`).join("")}</div><div class="row"><button class="go" id="host">Create room</button><input id="room" maxlength="12" autocomplete="off" placeholder="Friend’s code" value="${store.room || ""}"><button class="go" id="find">Join room</button><button id="back">Back</button></div><p id="net"></p>`;
+        m.innerHTML = `<h1>Multiplayer</h1><p>Your name</p><input id="name" maxlength="12" autocomplete="off" placeholder="Player" value="${store.name ? clean(store.name) : ""}"><p>Choose your skater</p>${row(LOOKS, "c", store.ch || 0, "top")}<p>Choose your skateboard</p>${row(BOARDS, "b", store.bd || 0, "deck")}<p>Venue (for the room you create)</p><div class="row">${L.map((l, i) => `<button data-v="${i}" class="${i == (store.venue ?? 5) ? "on" : ""}">${l.n}</button>`).join("")}</div><div class="row"><button class="go" id="host">Create room</button><input id="room" maxlength="12" autocomplete="off" placeholder="Friend’s code" value="${store.room || ""}"><button class="go" id="find">Join room</button><button id="back">Back</button></div><p id="net"></p>`;
         m.querySelectorAll("button").forEach(
           (b) =>
             (b.onclick = () => {
+              store.name = String($("name").value || "");
               store.room = String($("room").value || "")
                 .toUpperCase()
                 .replace(/[^A-Z0-9]/g, "");
@@ -1600,67 +1610,90 @@
           `Live race could not connect (${why || "connection service did not load"}). Try again in a moment.`,
         );
       }
-      function begin(v, lane) {
+      function begin(v, n) {
         mode = 2;
         lv = L[v] ? v : 5;
         race = true;
+        finished = 0;
         start();
-        G.lane = lane;
-        G.x = lane;
-        other = null;
+        G.lane = G.x = (((n + 2) % 5) - 2) * 2.2;
       }
       function quick(host) {
         if (!window.mqtt) return fail("connection library did not load");
         leave();
         audio();
-        const venue = store.venue ?? 5,
-          code = host
+        let venue = store.venue ?? 5,
+          num = 0,
+          joined = host,
+          started = false,
+          tries = 0,
+          tick = 0,
+          next = 1;
+        const code = host
             ? Math.random()
                 .toString(36)
                 .slice(2, 6)
                 .toUpperCase()
                 .padEnd(4, "7")
             : store.room,
-          topic = "bplks-race-v4/" + code,
-          me = Math.random().toString(36).slice(2, 10);
+          topic = "bplks-race-v5/" + code,
+          me = Math.random().toString(36).slice(2, 10),
+          room = new Map();
         const c = mqtt.connect("wss://broker.emqx.io:8084/mqtt", {
           connectTimeout: 10000,
           reconnectPeriod: 2000,
         });
-        let mate = null,
-          seen = 0,
-          tries = 0,
-          tick = 0;
         const pub = (d) =>
-          c.publish(topic, JSON.stringify({ ...d, from: me, to: mate }));
+          c.publish(
+            topic,
+            JSON.stringify({ ...d, from: me, name: clean(store.name) }),
+          );
         const mine = (peer = {
           destroy() {
             clearInterval(tick);
             c.end();
           },
         });
+        con = {
+          open: true,
+          send: pub,
+          close() {
+            pub({ bye: 1 });
+          },
+        };
         status("Connecting to the race server…");
-        const pair = (id) => {
-          mate = id;
-          seen = Date.now();
-          con = {
-            open: true,
-            send: pub,
-            close() {
-              pub({ bye: 1 });
-            },
-          };
+        const lobby = () => {
+          const e = $("net");
+          if (!e || started) return;
+          const names = [
+            clean(store.name) + " (you)",
+            ...[...room.values()].map((r) => clean(r.name)),
+          ];
+          const html =
+            `Room code ${code}. Venue: ${L[venue].n}. Players (${names.length}): ${names.join(", ")}. ` +
+            (host
+              ? '<button class="go" id="gor">Start race</button>'
+              : "Waiting for the host to start…");
+          if (e.dataset.h === html) return;
+          e.dataset.h = html;
+          e.innerHTML = html;
+          const b = $("gor");
+          if (b)
+            b.onclick = () => {
+              started = true;
+              pub({ go: 1, v: venue });
+              begin(venue, 0);
+            };
         };
         c.on("connect", () =>
           c.subscribe(topic, (err) => {
-            if (peer !== mine || mate) return;
+            if (peer !== mine) return;
             if (err) return fail("could not join the room");
-            status(
-              host
-                ? `Your room code is ${code}. Venue: ${L[venue].n}. Waiting for your friend…`
-                : `Joining room ${code}…`,
-            );
-            if (!host) pub({ hello: 1 });
+            if (host) lobby();
+            else {
+              status(`Joining room ${code}…`);
+              pub({ hello: 1 });
+            }
           }),
         );
         c.on("message", (x, m) => {
@@ -1670,55 +1703,90 @@
           } catch (e) {
             return;
           }
-          if (peer !== mine || d.from === me) return;
-          if (!mate) {
-            if (host && d.hello) {
-              pair(d.from);
-              pub({ go: 1, v: venue });
-              begin(venue, -1.2);
-            } else if (!host && d.go && d.to === me) {
-              pair(d.from);
-              begin(d.v, 1.2);
+          if (peer !== mine || d.from === me || (d.to && d.to !== me)) return;
+          const id = d.from;
+          if (d.bye) {
+            room.delete(id);
+            if (peers.has(id)) {
+              drop1(id);
+              say("A rider left", 2);
+            }
+            return lobby();
+          }
+          if (host && d.hello) {
+            const r = room.get(id) || { n: next++ };
+            r.seen = Date.now();
+            r.name = d.name;
+            room.set(id, r);
+            pub({ welcome: 1, to: id, v: venue, n: r.n, go: started });
+            return lobby();
+          }
+          if (d.welcome) {
+            if (joined) return;
+            joined = true;
+            venue = d.v;
+            num = d.n;
+            if (d.go) {
+              started = true;
+              return begin(venue, num);
+            }
+            room.set(id, { seen: Date.now(), name: d.name });
+            return lobby();
+          }
+          if (!joined || (d.hello && started)) return;
+          const r = room.get(id) || {};
+          r.seen = Date.now();
+          r.name = d.name;
+          room.set(id, r);
+          if (d.go) {
+            if (!started) {
+              started = true;
+              begin(venue, num);
             }
             return;
           }
-          if (d.from !== mate) return;
-          if (d.hello) return host && pub({ go: 1, v: venue });
-          if (d.to !== me) return;
-          seen = Date.now();
-          if (d.bye) {
-            say("Rival left the race", 3);
-            leave();
-          } else if (d.win != null) {
-            leave(true);
-            menu("You lose", `Your rival finished in ${d.win.toFixed(1)} s.`);
-          } else if (d.s != null) other = d;
+          if (d.win != null) {
+            finished++;
+            say(`${clean(d.name)} finished #${finished}`, 2);
+            return;
+          }
+          if (d.s != null && race) {
+            const q = peers.get(id) || {};
+            q.d = d;
+            peers.set(id, q);
+            return;
+          }
+          lobby();
         });
         tick = setInterval(() => {
           if (peer !== mine) return;
-          if (!mate) {
-            if (c.connected) {
-              if (host) tries = 0;
-              else {
-                pub({ hello: 1 });
-                if (++tries > 20) fail("no room found with that code");
-              }
-            } else if (++tries > 15) fail("no connection to the race server");
-          } else if (Date.now() - seen > 15000) {
-            say("Lost the rival", 3);
-            leave();
+          if (!c.connected) {
+            if (++tries > 15) fail("no connection to the race server");
+            return;
           }
+          if (!joined) {
+            pub({ hello: 1 });
+            if (++tries > 20) fail("no room found with that code");
+            return;
+          }
+          tries = 0;
+          if (!started) pub(host ? { hb: 1 } : { hello: 1 });
+          for (const [id, r] of room)
+            if (Date.now() - r.seen > 15000) {
+              room.delete(id);
+              drop1(id);
+              lobby();
+            }
         }, 1000);
       }
-      let lastMsg = null;
       function rival(now, brake, dt) {
         const tag = $("rv");
         if (!race || state == "menu" || !G) {
           tag.style.display = "none";
-          if (ghost) ghost.visible = false;
+          for (const r of peers.values()) if (r.ghost) r.ghost.visible = false;
           return;
         }
-        if (con && con.open && now - sent > 50) {
+        if (con && con.open && now - sent > 100) {
           sent = now;
           con.send({
             s: G.s,
@@ -1731,63 +1799,76 @@
             b: store.bd || 0,
           });
         }
-        if (!other) return;
-        if (other !== lastMsg) {
-          lastMsg = other;
-          other.at = now;
+        let near = null;
+        for (const r of peers.values()) {
+          const o = r.d;
+          if (o !== r.last) {
+            r.last = o;
+            r.at = now;
+          }
+          const age = min(0.4, (now - r.at) / 1000 + 0.08),
+            vz = (o.v || 0) * cos(o.a),
+            os = o.s + vz * age,
+            ox = o.x + (o.v || 0) * sin(o.a) * age * 0.5;
+          if (
+            G.count <= 0 &&
+            G.crash <= 0 &&
+            abs(os - G.s) < 1.2 &&
+            abs(ox - G.x) < 0.9
+          )
+            G.x += (Math.sign(G.x - ox) || Math.sign(G.lane) || 1) * 2 * dt;
+          if (!r.ghost) {
+            const g = (r.ghost = P.clone());
+            g.children.forEach((n) => {
+              if (n.isMesh) n.visible = false;
+            });
+            g.traverse((m) => {
+              if (m.userData.role) m.material = m.material.clone();
+            });
+            paint(g, o.c, o.b);
+            mk(g, CONE, 0x19e0ff, 0, 2.5, 0, 0.18, 0.4, 0.18).rotation.z = PI;
+            g.position.set(ox, cy(os) + o.h, -os);
+            S.add(g);
+          }
+          const q = r.ghost.position,
+            k = 1 - Math.exp(-8 * dt);
+          if (abs(q.z + os) > 12) q.set(ox, 0, -os);
+          else {
+            q.z -= vz * dt;
+            q.x += (ox - q.x) * k;
+            q.z += (-os - q.z) * k;
+          }
+          q.y = cy(-q.z) + o.h;
+          r.ghost.rotation.y +=
+            (-o.a + (o.k ? 1.15 : 0) - r.ghost.rotation.y) * k;
+          r.ghost.visible = true;
+          if (!near || abs(os - G.s) < abs(near.d))
+            near = { q, d: os - G.s, name: clean(o.name) };
         }
-        const age = min(0.4, (now - other.at) / 1000 + 0.08),
-          vz = (other.v || 0) * cos(other.a),
-          os = other.s + vz * age,
-          ox = other.x + (other.v || 0) * sin(other.a) * age * 0.5;
-        if (
-          G.count <= 0 &&
-          G.crash <= 0 &&
-          abs(os - G.s) < 1.2 &&
-          abs(ox - G.x) < 0.9
-        )
-          G.x += (Math.sign(G.x - ox) || Math.sign(G.lane)) * 2 * dt;
-        if (!ghost) {
-          ghost = P.clone();
-          ghost.children.forEach((o) => {
-            if (o.isMesh) o.visible = false;
-          });
-          ghost.traverse((m) => {
-            if (m.userData.role) m.material = m.material.clone();
-          });
-          paint(ghost, other.c, other.b);
-          mk(ghost, CONE, 0x19e0ff, 0, 2.5, 0, 0.18, 0.4, 0.18).rotation.z = PI;
-          ghost.position.set(ox, cy(os) + other.h, -os);
-          S.add(ghost);
+        if (!near) {
+          tag.style.display = "none";
+          return;
         }
-        const q = ghost.position,
-          k = 1 - Math.exp(-8 * dt);
-        if (abs(q.z + os) > 12) q.set(ox, 0, -os);
-        else {
-          q.z -= vz * dt;
-          q.x += (ox - q.x) * k;
-          q.z += (-os - q.z) * k;
-        }
-        q.y = cy(-q.z) + other.h;
-        ghost.rotation.y +=
-          (-other.a + (other.k ? 1.15 : 0) - ghost.rotation.y) * k;
-        ghost.visible = true;
+        const { q, d, name } = near;
         C.updateMatrixWorld();
         const m = V(q.x, q.y + 2, q.z).project(C),
           off = m.z > 1 || abs(m.x) > 0.8,
-          left = q.x < G.x,
-          d = os - G.s;
+          left = q.x < G.x;
         tag.style.display = "block";
         tag.style.left = (off ? (left ? 18 : 82) : (m.x + 1) * 50) + "%";
         tag.style.top = (off ? 45 : max(14, min(75, (1 - m.y) * 50 - 4))) + "%";
-        tag.textContent = `${off && left ? "◀ " : ""}Rival ${abs(d) | 0} m ${d > 0 ? "ahead" : "behind"}${off && !left ? " ▶" : ""}`;
+        tag.textContent = `${off && left ? "◀ " : ""}${name} ${abs(d) | 0} m ${d > 0 ? "ahead" : "behind"}${off && !left ? " ▶" : ""}`;
       }
       function end(win) {
         if (race) {
           const time = G.t;
+          const place = finished + 1;
           con && con.send({ win: time });
           leave(true);
-          return menu("You win", `Finished in ${time.toFixed(1)} s.`);
+          return menu(
+            "You placed #" + place,
+            `Finished in ${time.toFixed(1)} s.`,
+          );
         }
         bank();
         let extra = "";
