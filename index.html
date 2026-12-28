@@ -189,6 +189,18 @@
         user-select: text;
         -webkit-user-select: text;
       }
+      #rv {
+        position: fixed;
+        display: none;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        pointer-events: none;
+        background: #19e0ff;
+        color: #06222a;
+        font-weight: 700;
+        padding: 2px 10px;
+        border-radius: 12px;
+      }
     </style>
   </head>
   <body>
@@ -196,6 +208,7 @@
     <div class="p" id="r"></div>
     <div class="p" id="v"></div>
     <div id="msg"></div>
+    <div id="rv"></div>
     <div id="top">
       <button id="bp">Pause</button><button id="br">Restart</button
       ><button id="bm">Sound on</button>
@@ -283,6 +296,7 @@
           type: "city",
         },
       ];
+      const LEN = L.map((l) => l.len);
       const MODES = ["Career", "Endless", "Time Trial", "Free Ride"];
       let store = { u: 1 };
       try {
@@ -298,8 +312,11 @@
         antialias: true,
         powerPreference: "high-performance",
       });
-      R.setPixelRatio(min(devicePixelRatio, 1.5));
-      R.shadowMap.enabled = true;
+      const phone = !!(
+        window.matchMedia && matchMedia("(pointer:coarse)").matches
+      );
+      R.setPixelRatio(min(devicePixelRatio, phone ? 1 : 1.5));
+      R.shadowMap.enabled = !phone;
       R.shadowMap.type = T.PCFSoftShadowMap;
       document.body.prepend(R.domElement);
       const S = new T.Scene(),
@@ -367,7 +384,7 @@
         const m = new T.Mesh(g, mat(c));
         m.position.set(x, y, z);
         m.scale.set(sx, sy, sz);
-        m.castShadow = m.receiveShadow = true;
+        m.receiveShadow = true;
         p.add(m);
         return m;
       }
@@ -756,6 +773,9 @@
         });
       }
       paint(P, store.ch || 0, store.bd || 0);
+      P.traverse((m) => {
+        if (m.isMesh && m.material.isMeshToonMaterial) m.castShadow = true;
+      });
       const fire = Array.from({ length: 18 }, () => {
         const m = new T.Mesh(SPH, new T.MeshBasicMaterial({ color: 0xffa51f }));
         m.scale.set(0.012, 0.012, 0.08);
@@ -891,6 +911,55 @@
           }
           for (const z of [-2.5, 0, 2.5])
             mk(g, BOX, 0x4a3326, X - 4.05, y + 2, -s + z, 0.2, 3.6, 1.4);
+        }
+      }
+      // merge each road section's scenery into one mesh per colour (far fewer draw calls)
+      const flat = new Map();
+      function bake(g) {
+        const by = new Map();
+        for (const m of [...g.children]) {
+          if (!m.isMesh || m.material.map) continue;
+          m.updateMatrix();
+          let s = flat.get(m.geometry);
+          if (!s) {
+            s = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
+            if (m.userData.own) m.geometry.dispose();
+            else flat.set(m.geometry, s);
+          }
+          if (!by.has(m.material)) by.set(m.material, []);
+          by.get(m.material).push([s, m.matrix]);
+          g.remove(m);
+        }
+        const v = new T.Vector3(),
+          nm = new T.Matrix3();
+        for (const [material, list] of by) {
+          const size = list.reduce(
+              (a, e) => a + e[0].attributes.position.count * 3,
+              0,
+            ),
+            pos = new Float32Array(size),
+            nor = new Float32Array(size);
+          let o = 0;
+          for (const [s, mx] of list) {
+            const a = s.attributes.position,
+              b = s.attributes.normal;
+            nm.getNormalMatrix(mx);
+            for (let i = 0; i < a.count; i++) {
+              v.fromBufferAttribute(a, i).applyMatrix4(mx).toArray(pos, o);
+              v.fromBufferAttribute(b, i)
+                .applyMatrix3(nm)
+                .normalize()
+                .toArray(nor, o);
+              o += 3;
+            }
+          }
+          const q = new T.BufferGeometry();
+          q.setAttribute("position", new T.BufferAttribute(pos, 3));
+          q.setAttribute("normal", new T.BufferAttribute(nor, 3));
+          const m = new T.Mesh(q, material);
+          m.receiveShadow = true;
+          m.userData.own = 1;
+          g.add(m);
         }
       }
       function build(n) {
@@ -1081,6 +1150,7 @@
               mk(g, BOX, 0x35d07f, cx(z), cy(z) + 5, -z, 14.4, 1, 0.3);
             }
           }
+        bake(g);
         S.add(g);
         return { g, it };
       }
@@ -1245,6 +1315,8 @@
         noteT = d;
       };
       function start() {
+        L.forEach((l, i) => (l.len = LEN[i]));
+        if (race) L[lv].len = 2400;
         audio();
         clear();
         got = new Set();
@@ -1364,11 +1436,13 @@
           `Live race could not connect (${why || "connection service did not load"}). Try again in a moment.`,
         );
       }
-      function begin(v) {
+      function begin(v, lane) {
         mode = 2;
         lv = L[v] ? v : 5;
-        start();
         race = true;
+        start();
+        G.lane = lane;
+        G.x = lane;
         other = null;
       }
       function quick(host) {
@@ -1437,10 +1511,10 @@
             if (host && d.hello) {
               pair(d.from);
               pub({ go: 1, v: venue });
-              begin(venue);
+              begin(venue, -1.2);
             } else if (!host && d.go && d.to === me) {
               pair(d.from);
-              begin(d.v);
+              begin(d.v, 1.2);
             }
             return;
           }
@@ -1472,24 +1546,43 @@
           }
         }, 1000);
       }
-      function rival(now, brake) {
-        if (!race || state == "menu") {
+      let lastMsg = null;
+      function rival(now, brake, dt) {
+        const tag = $("rv");
+        if (!race || state == "menu" || !G) {
+          tag.style.display = "none";
           if (ghost) ghost.visible = false;
           return;
         }
-        if (con && con.open && now - sent > 60) {
+        if (con && con.open && now - sent > 50) {
           sent = now;
           con.send({
             s: G.s,
             x: G.x,
             h: G.h,
             a: G.a,
+            v: G.count > 0 || G.crash > 0 || state == "pause" ? 0 : G.v,
             k: brake,
             c: store.ch || 0,
             b: store.bd || 0,
           });
         }
         if (!other) return;
+        if (other !== lastMsg) {
+          lastMsg = other;
+          other.at = now;
+        }
+        const age = min(0.4, (now - other.at) / 1000 + 0.08),
+          vz = (other.v || 0) * cos(other.a),
+          os = other.s + vz * age,
+          ox = other.x + (other.v || 0) * sin(other.a) * age * 0.5;
+        if (
+          G.count <= 0 &&
+          G.crash <= 0 &&
+          abs(os - G.s) < 1.2 &&
+          abs(ox - G.x) < 0.9
+        )
+          G.x += (Math.sign(G.x - ox) || Math.sign(G.lane)) * 2 * dt;
         if (!ghost) {
           ghost = P.clone();
           ghost.children.forEach((o) => {
@@ -1500,17 +1593,30 @@
           });
           paint(ghost, other.c, other.b);
           mk(ghost, CONE, 0x19e0ff, 0, 2.5, 0, 0.18, 0.4, 0.18).rotation.z = PI;
+          ghost.position.set(ox, cy(os) + other.h, -os);
           S.add(ghost);
         }
-        const to = V(other.x, cy(other.s) + other.h, -other.s);
-        ghost.position.distanceTo(to) > 8
-          ? ghost.position.copy(to)
-          : ghost.position.lerp(to, 0.25);
-        ghost.rotation.y = -other.a + (other.k ? 1.15 : 0);
+        const q = ghost.position,
+          k = 1 - Math.exp(-8 * dt);
+        if (abs(q.z + os) > 12) q.set(ox, 0, -os);
+        else {
+          q.z -= vz * dt;
+          q.x += (ox - q.x) * k;
+          q.z += (-os - q.z) * k;
+        }
+        q.y = cy(-q.z) + other.h;
+        ghost.rotation.y +=
+          (-other.a + (other.k ? 1.15 : 0) - ghost.rotation.y) * k;
         ghost.visible = true;
-        const d = other.s - G.s;
-        $("v").innerHTML +=
-          `<br>Rival ${abs(d) | 0} m ${d > 0 ? "ahead" : "behind"}`;
+        C.updateMatrixWorld();
+        const m = V(q.x, q.y + 2, q.z).project(C),
+          off = m.z > 1 || abs(m.x) > 0.8,
+          left = q.x < G.x,
+          d = os - G.s;
+        tag.style.display = "block";
+        tag.style.left = (off ? (left ? 18 : 82) : (m.x + 1) * 50) + "%";
+        tag.style.top = (off ? 45 : max(14, min(75, (1 - m.y) * 50 - 4))) + "%";
+        tag.textContent = `${off && left ? "◀ " : ""}Rival ${abs(d) | 0} m ${d > 0 ? "ahead" : "behind"}${off && !left ? " ▶" : ""}`;
       }
       function end(win) {
         if (race) {
@@ -1568,7 +1674,7 @@
           G.s = G.cp;
           clear();
         }
-        G.x = cx(G.s);
+        G.x = cx(G.s) + (race ? G.lane : 0);
         G.v = 6;
         G.a = road(G.s);
         G.h = G.vy = 0;
@@ -1816,7 +1922,7 @@
         slide = 0;
       function frame(now) {
         requestAnimationFrame(frame);
-        const dt = min(0.033, (now - last) / 1000);
+        const dt = min(0.05, (now - last) / 1000);
         last = now;
         if (state == "ride") update(G && G.hl ? dt * 0.45 : dt);
         if (G && (G.h <= 0 || G.crash > 0)) G.hl = false;
@@ -1981,9 +2087,10 @@
           m.material.opacity = 0.45 * (1 - t);
         });
         wheels.forEach((w) => (w.rotation.x += g.v * dt * 8));
-        P.visible = !(G && G.safe > 0 && G.crash <= 0 && (now / 100) & 1);
+        P.visible =
+          race || !(G && G.safe > 0 && G.crash <= 0 && (now / 100) & 1);
         const h = road(g.s) * 0.5 + g.a * 0.5,
-          d = 3.6 + g.v * 0.015,
+          d = 3.6 + g.v * 0.015 + (race ? 1.6 : 0),
           sh = g.v > 24 ? (g.v - 24) * 0.004 : 0;
         C.position.lerp(
           V(g.x - sin(h) * d, y + 2.4 + g.h * 0.6, -g.s + cos(h) * d),
@@ -2015,7 +2122,8 @@
         const show = state != "menu";
         for (const i of ["l", "r", "v", "top", "pad"])
           $(i).style.visibility = show ? "" : "hidden";
-        if (show) {
+        if (show && now - (G.hud || 0) > 100) {
+          G.hud = now;
           $("l").innerHTML =
             mode == 1
               ? `Score<br><b>${G.score | 0}</b><br>Best ${store[key()] || 0}`
@@ -2058,7 +2166,7 @@
           C.updateProjectionMatrix();
           dome.position.copy(C.position);
         }
-        if (G) rival(now, !!(keys.KeyS && !G.h));
+        if (G) rival(now, !!(keys.KeyS && !G.h), dt);
         R.render(S, C);
       }
       stream(0);
